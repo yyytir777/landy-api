@@ -1,0 +1,71 @@
+# 배치 실행 모듈이 소유하는 설정이다.
+# 배치 단독 실행(application.yml)과 API 통합 실행(landy-apis application.yml의 optional import)이 함께 읽는다.
+# 통합 실행에서는 마지막에 import되어 landy-admin.yml과 같은 키를 덮으므로 함께 쓰는 값은 같게 유지한다.
+spring:
+  batch:
+    # Boot의 일반 startup runner만 끈다. 각 날짜 기반 Job은 배치 모듈의 동적 cron trigger가 명시적으로 시작한다.
+    job:
+      enabled: false
+
+jwt:
+  refresh-cleanup:
+    enabled: true
+    batch-size: 500
+    max-batches-per-run: 20
+
+fcm:
+  silent-wakeup:
+    enabled: true
+    # 예약 발송의 TTL·분석 라벨. 관리자 즉시 발송(landy-admin.yml)과 같은 값이어야 한다.
+    ttl-millis: 82800000 # 23시간 (기기에 사일런트 푸시가 계속 쌓이지 않도록)
+    analytics-label: silent_wakeup
+
+alimtalk:
+  # 채널·템플릿·본문은 alimtalk_templates 행이 소유한다. 어드민에서 바꾸면 재시작 없이 다음 발송부터 적용된다.
+  schedule:
+    enabled: true
+    user-page-size: 100 # Batch가 한 번의 JPA 페이지 조회로 읽는 임대인 수
+    chunk-size: 10 # 한 chunk에서 outbox 생성을 준비·처리하는 임대인 수. 저장은 알림톡 한 건씩 독립
+    dispatch-size: 100 # 발송 Step에서 한 번에 조회하는 READY outbox 수
+
+notification:
+  schedule:
+    enabled: true
+    dispatch-size: 100 # 한번에 읽는 PENDING 및 재시도 가능한 FAILED/SENDING outbox 수
+    user-page-size: 100 # Batch가 한 번의 JPA 페이지 조회로 읽는 사용자 수
+    chunk-size: 10 # 사용자 수 기준. 각 사용자의 알림·outbox는 독립 트랜잭션으로 저장
+
+batch:
+  operations:
+    # 배포 게이트가 강제 종료로 STARTED에 남은 실행을 제외하는 기준. 관리자 장기 실행 경고(landy-admin.yml)와 같은 값이어야 한다.
+    running-warning-age: 10m
+    schedule-sync-delay: 1m # batch_schedules 값과 실제 예약을 다시 맞추는 주기
+
+maintenance:
+  expiry:
+    page-size: 50
+    max-pages-per-run: 20
+  photo-cleanup:
+    page-size: 50
+    max-pages-per-run: 20
+
+subscription:
+  reconciliation:
+    max-users-per-run: 60
+    max-runtime: 2m
+
+---
+spring:
+  config:
+    activate:
+      on-profile: prod
+
+management:
+  endpoints:
+    web:
+      exposure:
+        # landy-runtime.yml prod 문서의 공통 목록에 batchactivity를 더한다. 공통 목록이 바뀌면 함께 바꾼다.
+        # batchactivity는 배포 워크플로가 인스턴스 교체 직전에 "지금 Job이 도는지"를 확인하는 데 쓴다.
+        # 로컬 executor와 공유 메타데이터의 실행 상태, 실제 예약 시각의 임박 여부를 불리언으로 돌려준다.
+        # 다른 인스턴스가 돌리는 Job은 공유 메타데이터로 확인한다.
+        include: health, prometheus, batchactivity

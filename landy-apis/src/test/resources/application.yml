@@ -1,0 +1,10 @@
+# main application.yml을 가리므로 실행 설정과 같은 이름·설정 import를 읽고, 마지막 테스트 값이 덮어쓴다.
+spring:
+  application:
+    name: landy
+  config:
+    import:
+      - classpath:landy-runtime.yml
+      - optional:classpath:landy-admin.yml
+      - optional:classpath:landy-batch.yml
+      - classpath:landy-test.yml

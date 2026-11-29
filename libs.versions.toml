@@ -1,0 +1,159 @@
+# 루트와 각 모듈의 빌드에서 읽는 의존성 카탈로그다.
+# Spring·Jackson·Hibernate·Mockito 등은 Spring Boot BOM을 사용하며 최신화가 필요한 묶음은 BOM 속성으로 정렬한다.
+# 카탈로그는 좌표와 요청 버전을 모으고, BOM은 관련 라이브러리의 버전을 정렬한다.
+
+[versions]
+# 원본 표준계약서 PDF에 텍스트·체크 표시를 기입한다.
+pdfbox = "3.0.8"
+# 전 모듈의 Java 컴파일·테스트에 사용하는 JDK toolchain 버전.
+java = "25"
+# Spring Boot Gradle 플러그인과 spring-boot-dependencies BOM의 공통 버전.
+spring-boot = "4.1.1"
+# Boot 버전과 별도로 최신 안정 Jackson 3·2 BOM을 적용한다. 공통 annotations도 BOM이 정렬한다.
+jackson = "3.2.3"
+jackson2 = "2.22.3"
+# JPA 구현·관측 모듈의 버전을 함께 정렬한다.
+hibernate = "7.4.12.Final"
+# Hibernate Spatial이 사용하는 geolatte-geom 1.11의 JTS와 읽기 전용 공간 타입을 맞춘다.
+jts = "1.19.0"
+# 마이그레이션 엔진과 PostgreSQL 지원 모듈의 공통 버전.
+flyway = "13.9.0"
+# Jupiter·Platform 전체 테스트 계약을 같은 JUnit BOM으로 맞춘다.
+junit-jupiter = "6.1.3"
+# 테스트 mock 라이브러리와 agent에 같은 버전을 적용한다.
+mockito = "5.24.0"
+# Java 25 컴파일과 test/fixture annotation processor에 사용하는 Lombok.
+lombok = "1.18.48"
+# MDC와 실행 로그 API. 구현 binding도 아래 BOM 속성으로 함께 정렬한다.
+slf4j = "2.0.20"
+# 독립 기동·매핑 테스트의 인메모리 DB.
+h2 = "2.5.252"
+# 내장 HTTP 서버의 관련 artifact를 같은 최신 안정 버전으로 정렬한다.
+tomcat = "11.0.26"
+# 콘솔·파일 로그 구현과 Log4j→SLF4J bridge의 관련 artifact를 정렬한다.
+logback = "1.6.5"
+log4j2 = "2.26.1"
+# Mockito agent와 런타임 프록시의 bytecode 생성 구현을 함께 정렬한다.
+byte-buddy = "1.18.14"
+# Jakarta Validation 3.1 구현. API·관리자 입력 검증의 동작을 유지한다.
+validation-engine = "9.1.4.Final"
+# Spring Boot BOM을 적용하는 io.spring.dependency-management Gradle 플러그인.
+spring-dependency-management = "1.1.7"
+# Java·Gradle Kotlin DSL의 포맷을 실행하는 Spotless Gradle 플러그인.
+spotless = "8.10.3"
+# Spotless의 Java 포맷터인 Palantir Java Format.
+palantir-java-format = "2.101.0"
+# Gradle Kotlin DSL 포맷터. 기존 Spotless 기본값과 같은 버전을 명시한다.
+ktlint = "1.8.0"
+# 실행 JAR의 Sentry 연동·배포 메타데이터를 구성하는 Sentry Gradle 플러그인.
+sentry-gradle = "6.23.0"
+# Sentry 플러그인의 자동 설치 기본값과 별도로 최신 JVM SDK 버전을 세 실행 모듈에 맞춘다.
+sentry-sdk = "8.59.0"
+# 공통 OpenAPI 명세와 Scalar UI를 제공하는 springdoc starter 묶음.
+springdoc = "3.1.1"
+# S3·Lambda·HTTP 전송 구현의 버전을 함께 맞추는 AWS SDK v2 BOM.
+aws-sdk = "2.55.11"
+# PostgreSQL 컨테이너와 JUnit 연동의 버전을 함께 맞추는 Testcontainers BOM.
+testcontainers = "2.0.5"
+# FCM 푸시와 Firebase 인증·관리에 사용하는 Firebase Admin SDK.
+firebase-admin = "9.11.0"
+# 모듈·계층 의존 방향을 검사하는 ArchUnit JUnit 6 연동.
+archunit = "1.5.1"
+# SMS·알림톡 공급자 연동에 사용하는 Solapi SDK.
+solapi = "1.2.0"
+# 서버 분석 이벤트를 전송하는 PostHog SDK.
+posthog = "2.19.0"
+# JWT 발급·검증에 사용하는 JJWT API·구현·Jackson 연동의 공통 버전.
+jjwt = "0.13.0"
+
+[plugins]
+spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }
+spring-dependency-management = { id = "io.spring.dependency-management", version.ref = "spring-dependency-management" }
+spring-boot = { id = "org.springframework.boot", version.ref = "spring-boot" }
+sentry = { id = "io.sentry.jvm.gradle", version.ref = "sentry-gradle" }
+
+[libraries]
+# 계약서 생성 구현(core)에서만 사용하는 PDF 엔진.
+pdfbox = { module = "org.apache.pdfbox:pdfbox", version.ref = "pdfbox" }
+# Spring Boot BOM과 모듈별 starter. BOM이 관리하는 항목에는 version.ref를 넣지 않는다.
+# 최신화한 family는 루트 빌드의 BOM 속성만 재정의하므로 각 alias에 버전을 중복 선언하지 않는다.
+spring-boot-bom = { module = "org.springframework.boot:spring-boot-dependencies", version.ref = "spring-boot" }
+spring-boot-starter-webmvc = { module = "org.springframework.boot:spring-boot-starter-webmvc" }
+spring-boot-starter-webmvc-test = { module = "org.springframework.boot:spring-boot-starter-webmvc-test" }
+spring-boot-starter-validation = { module = "org.springframework.boot:spring-boot-starter-validation" }
+# HTTP 서버 없이도 JSON 업무 처리용 ObjectMapper를 자동 구성한다.
+spring-boot-starter-jackson = { module = "org.springframework.boot:spring-boot-starter-jackson" }
+spring-boot-starter-data-jpa = { module = "org.springframework.boot:spring-boot-starter-data-jpa" }
+# JDBC JobRepository와 기존 PostgreSQL 배치 이력을 사용한다.
+spring-boot-starter-batch-jdbc = { module = "org.springframework.boot:spring-boot-starter-batch-jdbc" }
+spring-boot-starter-batch-jdbc-test = { module = "org.springframework.boot:spring-boot-starter-batch-jdbc-test" }
+spring-boot-starter-data-jpa-test = { module = "org.springframework.boot:spring-boot-starter-data-jpa-test" }
+# HTTP Interface와 RestClient 자동 구성·모의 외부 HTTP 검증. Servlet 서버를 추가하지 않는다.
+spring-boot-starter-restclient = { module = "org.springframework.boot:spring-boot-starter-restclient" }
+spring-boot-starter-restclient-test = { module = "org.springframework.boot:spring-boot-starter-restclient-test" }
+spring-boot-starter-actuator = { module = "org.springframework.boot:spring-boot-starter-actuator" }
+spring-boot-starter-flyway = { module = "org.springframework.boot:spring-boot-starter-flyway" }
+spring-boot-starter-test = { module = "org.springframework.boot:spring-boot-starter-test" }
+
+# Spring Framework·Data와 Jakarta 계약 타입. Spring Boot BOM을 따른다.
+spring-web = { module = "org.springframework:spring-web" }
+spring-tx = { module = "org.springframework:spring-tx" }
+spring-jdbc = { module = "org.springframework:spring-jdbc" }
+spring-data-jpa = { module = "org.springframework.data:spring-data-jpa" }
+spring-data-commons = { module = "org.springframework.data:spring-data-commons" }
+jakarta-persistence-api = { module = "jakarta.persistence:jakarta.persistence-api" }
+jakarta-validation-api = { module = "jakarta.validation:jakarta.validation-api" }
+# 실행 모듈이 소유한 엔티티의 @DynamicUpdate·@ColumnDefault 등 Hibernate 매핑. spring-data-jpa는 이를 optional로만 선언한다.
+hibernate-core = { module = "org.hibernate.orm:hibernate-core" }
+# core의 공간 타입 매핑·HQL 공간 함수. Hibernate 버전은 Boot BOM 속성으로 정렬한다.
+hibernate-spatial = { module = "org.hibernate.orm:hibernate-spatial" }
+# core 엔티티 Point와 지도 범위 Geometry를 직접 사용한다.
+jts-core = { module = "org.locationtech.jts:jts-core", version.ref = "jts" }
+
+# Jackson 3이 기본이다. Jackson 2는 Apple OAuth 응답 파싱이 직접 사용한다.
+jackson-annotations = { module = "com.fasterxml.jackson.core:jackson-annotations" }
+jackson3-databind = { module = "tools.jackson.core:jackson-databind" }
+jackson2-databind = { module = "com.fasterxml.jackson.core:jackson-databind" }
+
+# API 명세와 문서 UI.
+springdoc-common = { module = "org.springdoc:springdoc-openapi-starter-common", version.ref = "springdoc" }
+springdoc-scalar = { module = "org.springdoc:springdoc-openapi-starter-webmvc-scalar", version.ref = "springdoc" }
+
+# PostgreSQL·마이그레이션·관측 구현. Spring Boot BOM을 따른다.
+postgresql-driver = { module = "org.postgresql:postgresql" }
+flyway-core = { module = "org.flywaydb:flyway-core" }
+flyway-postgresql = { module = "org.flywaydb:flyway-database-postgresql" }
+hibernate-micrometer = { module = "org.hibernate.orm:hibernate-micrometer" }
+micrometer-core = { module = "io.micrometer:micrometer-core" }
+# HTTP 클라이언트 관측 등록(ObservationRegistry). Spring Framework가 쓰는 같은 API다.
+micrometer-observation = { module = "io.micrometer:micrometer-observation" }
+micrometer-prometheus = { module = "io.micrometer:micrometer-registry-prometheus" }
+# core의 운영 메트릭 설정을 Boot의 실제 필터로 검증한다(테스트 전용).
+spring-boot-micrometer-metrics = { module = "org.springframework.boot:spring-boot-micrometer-metrics" }
+# HTTP 요청의 로그 문맥(MDC)을 업무 구현 모듈에 의존하지 않고 기록한다. Spring Boot BOM을 따른다.
+slf4j-api = { module = "org.slf4j:slf4j-api" }
+
+# AWS SDK v2: 소비 모듈에서 platform(libs.aws.bom)을 먼저 선언한다.
+aws-bom = { module = "software.amazon.awssdk:bom", version.ref = "aws-sdk" }
+aws-s3 = { module = "software.amazon.awssdk:s3" }
+aws-lambda = { module = "software.amazon.awssdk:lambda" }
+aws-url-connection-client = { module = "software.amazon.awssdk:url-connection-client" }
+
+# 외부 업무 연동과 JWT. 각 모듈의 기존 implementation/runtimeOnly 범위를 유지한다.
+firebase-admin = { module = "com.google.firebase:firebase-admin", version.ref = "firebase-admin" }
+solapi-sdk = { module = "com.solapi:sdk", version.ref = "solapi" }
+posthog = { module = "com.posthog:posthog-server", version.ref = "posthog" }
+jjwt-api = { module = "io.jsonwebtoken:jjwt-api", version.ref = "jjwt" }
+jjwt-impl = { module = "io.jsonwebtoken:jjwt-impl", version.ref = "jjwt" }
+jjwt-jackson = { module = "io.jsonwebtoken:jjwt-jackson", version.ref = "jjwt" }
+
+# 컴파일 지원과 테스트. Lombok·JUnit·Mockito·H2는 Spring Boot BOM을 따른다.
+lombok = { module = "org.projectlombok:lombok" }
+junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher" }
+mockito-core = { module = "org.mockito:mockito-core" }
+h2 = { module = "com.h2database:h2" }
+archunit-junit6 = { module = "com.tngtech.archunit:archunit-junit6", version.ref = "archunit" }
+# Testcontainers의 JUnit·PostgreSQL 모듈은 아래 BOM과 함께 사용한다.
+testcontainers-bom = { module = "org.testcontainers:testcontainers-bom", version.ref = "testcontainers" }
+testcontainers-junit = { module = "org.testcontainers:testcontainers-junit-jupiter" }
+testcontainers-postgresql = { module = "org.testcontainers:testcontainers-postgresql" }

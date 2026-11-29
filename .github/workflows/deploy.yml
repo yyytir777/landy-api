@@ -1,0 +1,649 @@
+name: Build & Deploy
+
+run-name: Build & Deploy (${{ inputs.environment }})
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        type: choice
+        options: [ dev, prod ]
+        description: "배포할 환경"
+        required: true
+        default: dev
+      eb_environment_name:
+        type: string
+        description: "prod 전용: Elastic Beanstalk environment 이름"
+        required: false
+        default: landy-prod
+      image_platform:
+        type: choice
+        options: [ linux/arm64, linux/amd64 ]
+        description: "prod 전용: 대상 EB 인스턴스와 일치하는 이미지 플랫폼"
+        required: true
+        default: linux/arm64
+      ignore_batch_window:
+        type: boolean
+        description: "prod 전용: 임박 발화·실행 중 Job 확인을 모두 건너뛰고 강행한다"
+        required: false
+        default: false
+
+permissions:
+  contents: read
+
+# 같은 환경의 동시 배포는 막되, 진행 중인 배포를 취소하지는 않는다.
+concurrency:
+  group: deploy-${{ inputs.environment }}
+  cancel-in-progress: false
+
+jobs:
+  deploy-dev:
+    if: ${{ inputs.environment == 'dev' }}
+    runs-on: self-hosted
+    environment: dev
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Build image & Deploy
+        env:
+          GLOBAL_FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.GLOBAL_FIREBASE_SERVICE_ACCOUNT }}
+          DEV_DATABASE_URL: ${{ secrets.DEV_DATABASE_URL }}
+          DEV_DATABASE_USERNAME: ${{ secrets.DEV_DATABASE_USERNAME }}
+          DEV_DATABASE_PASSWORD: ${{ secrets.DEV_DATABASE_PASSWORD }}
+          DEV_JWT_KEY: ${{ secrets.DEV_JWT_KEY }}
+          DEV_AWS_ACCESS_KEY_ID: ${{ secrets.DEV_AWS_ACCESS_KEY_ID }}
+          DEV_AWS_SECRET_ACCESS_KEY: ${{ secrets.DEV_AWS_SECRET_ACCESS_KEY }}
+          DEV_CONTRACT_OCR_CALLBACK_SECRET: ${{ secrets.DEV_CONTRACT_OCR_CALLBACK_SECRET }}
+          DEV_CONTRACT_OCR_ANALYSIS_FUNCTION_NAME: ${{ secrets.DEV_CONTRACT_OCR_ANALYSIS_FUNCTION_NAME }}
+          DEV_CONTRACT_OCR_S3_BUCKET: ${{ secrets.DEV_CONTRACT_OCR_S3_BUCKET }}
+          DEV_CONTRACT_OCR_S3_KMS_KEY_ID: ${{ secrets.DEV_CONTRACT_OCR_S3_KMS_KEY_ID }}
+          # 계약서 수동 검수: dev 프로파일에서는 Slack 알림을 비활성화한다.
+          DEV_CONTRACT_OCR_ANALYSIS_ENABLED: ${{ vars.DEV_CONTRACT_OCR_ANALYSIS_ENABLED || 'false' }}
+          # 전환 전 attempt의 후속 처리에만 사용한다. 새 업로드는 항상 수동 검수다.
+          DEV_CONTRACT_PROCESSING_MODE: ${{ vars.DEV_CONTRACT_PROCESSING_MODE || 'manual' }}
+          DEV_ADMIN_WEB_URL: ${{ secrets.DEV_ADMIN_WEB_URL }}
+          GLOBAL_GOOGLE_CLIENT_IDS: ${{ secrets.GLOBAL_GOOGLE_CLIENT_IDS }}
+          DEV_NAVER_MAPS_API_KEY: ${{ secrets.DEV_NAVER_MAPS_API_KEY }}
+          DEV_NAVER_MAPS_API_SECRET: ${{ secrets.DEV_NAVER_MAPS_API_SECRET }}
+          DEV_GOOGLE_ADS_CREDENTIAL_STORE_SECRET: ${{ secrets.DEV_GOOGLE_ADS_CREDENTIAL_STORE_SECRET }}
+          DEV_GOOGLE_ADS_TOKEN_ENCRYPTION_KEY: ${{ secrets.DEV_GOOGLE_ADS_TOKEN_ENCRYPTION_KEY }}
+          DEV_MESSAGE_TRANSLATION_OPENROUTER_API_KEY: ${{ secrets.DEV_MESSAGE_TRANSLATION_OPENROUTER_API_KEY }}
+          DEV_MESSAGE_TRANSLATION_OPENROUTER_MODEL: ${{ vars.DEV_MESSAGE_TRANSLATION_OPENROUTER_MODEL }}
+          DEV_MESSAGE_TRANSLATION_SIGNING_SECRET: ${{ secrets.DEV_MESSAGE_TRANSLATION_SIGNING_SECRET }}
+          DEV_MESSAGE_TRANSLATION_PREVIOUS_SIGNING_SECRET: ${{ secrets.DEV_MESSAGE_TRANSLATION_PREVIOUS_SIGNING_SECRET }}
+          DEV_APPLE_CLIENT_ID: ${{ secrets.DEV_APPLE_CLIENT_ID }}
+          DEV_APPLE_TEAM_ID: ${{ secrets.DEV_APPLE_TEAM_ID }}
+          DEV_APPLE_KEY_ID: ${{ secrets.DEV_APPLE_KEY_ID }}
+          DEV_APPLE_PRIVATE_KEY_BASE64: ${{ secrets.DEV_APPLE_PRIVATE_KEY_BASE64 }}
+          DEV_APPLE_TOKEN_ENCRYPTION_KEY: ${{ secrets.DEV_APPLE_TOKEN_ENCRYPTION_KEY }}
+          DEV_POSTHOG_ENABLED: ${{ vars.DEV_POSTHOG_ENABLED || 'false' }}
+          DEV_POSTHOG_API_KEY: ${{ secrets.DEV_POSTHOG_API_KEY }}
+          DEV_POSTHOG_HOST: ${{ vars.DEV_POSTHOG_HOST || 'https://us.i.posthog.com' }}
+          GLOBAL_SOLAPI_API_KEY: ${{ secrets.GLOBAL_SOLAPI_API_KEY }}
+          GLOBAL_SOLAPI_API_SECRET: ${{ secrets.GLOBAL_SOLAPI_API_SECRET }}
+          GLOBAL_SOLAPI_SENDER: ${{ secrets.GLOBAL_SOLAPI_SENDER }}
+        run: |
+          set -eu
+          command -v curl >/dev/null
+          command -v jq >/dev/null
+          command -v timeout >/dev/null
+          : "${GLOBAL_FIREBASE_SERVICE_ACCOUNT_JSON:?GLOBAL_FIREBASE_SERVICE_ACCOUNT is required}"
+          : "${DEV_DATABASE_URL:?DEV_DATABASE_URL is required}"
+          : "${DEV_DATABASE_USERNAME:?DEV_DATABASE_USERNAME is required}"
+          : "${DEV_DATABASE_PASSWORD:?DEV_DATABASE_PASSWORD is required}"
+          : "${DEV_JWT_KEY:?DEV_JWT_KEY is required}"
+          : "${DEV_AWS_ACCESS_KEY_ID:?DEV_AWS_ACCESS_KEY_ID is required}"
+          : "${DEV_AWS_SECRET_ACCESS_KEY:?DEV_AWS_SECRET_ACCESS_KEY is required}"
+          : "${DEV_CONTRACT_OCR_CALLBACK_SECRET:?DEV_CONTRACT_OCR_CALLBACK_SECRET is required}"
+          : "${DEV_CONTRACT_OCR_ANALYSIS_FUNCTION_NAME:?DEV_CONTRACT_OCR_ANALYSIS_FUNCTION_NAME is required}"
+          : "${DEV_CONTRACT_OCR_S3_BUCKET:?DEV_CONTRACT_OCR_S3_BUCKET is required}"
+          : "${DEV_CONTRACT_OCR_S3_KMS_KEY_ID:?DEV_CONTRACT_OCR_S3_KMS_KEY_ID is required}"
+          : "${DEV_APPLE_CLIENT_ID:?DEV_APPLE_CLIENT_ID is required}"
+          : "${DEV_APPLE_TEAM_ID:?DEV_APPLE_TEAM_ID is required}"
+          : "${DEV_APPLE_KEY_ID:?DEV_APPLE_KEY_ID is required}"
+          : "${DEV_APPLE_PRIVATE_KEY_BASE64:?DEV_APPLE_PRIVATE_KEY_BASE64 is required}"
+          : "${DEV_APPLE_TOKEN_ENCRYPTION_KEY:?DEV_APPLE_TOKEN_ENCRYPTION_KEY is required}"
+          if [ "${DEV_POSTHOG_ENABLED:-false}" = "true" ]; then
+            : "${DEV_POSTHOG_API_KEY:?DEV_POSTHOG_API_KEY is required when PostHog is enabled}"
+          fi
+          docker build -t landy-backend:dev .
+          DEV_DEPLOY_IMAGE_ID="$(docker image inspect landy-backend:dev --format '{{.Id}}')"
+          # SIGTERM 뒤 웹 요청·배치·일반 @Async의 종료 대기가 끝나야 제출 결과까지 저장된다.
+          if docker container inspect landy-backend >/dev/null 2>&1; then
+            docker stop --time 180 landy-backend
+            docker rm landy-backend
+          fi
+          DEV_DEPLOY_CONTAINER_ID="$(docker run -d \
+            --name landy-backend \
+            --stop-timeout 180 \
+            --restart unless-stopped \
+            --network host \
+            -e SPRING_PROFILES_ACTIVE=dev \
+            -e FIREBASE_SERVICE_ACCOUNT_JSON="${GLOBAL_FIREBASE_SERVICE_ACCOUNT_JSON}" \
+            -e DB_URL="${DEV_DATABASE_URL}" \
+            -e DB_USERNAME="${DEV_DATABASE_USERNAME}" \
+            -e DB_PASSWORD="${DEV_DATABASE_PASSWORD}" \
+            -e AWS_REGION="ap-northeast-2" \
+            -e AWS_ACCESS_KEY_ID="${DEV_AWS_ACCESS_KEY_ID:-}" \
+            -e AWS_SECRET_ACCESS_KEY="${DEV_AWS_SECRET_ACCESS_KEY:-}" \
+            -e CONTRACT_OCR_CALLBACK_SECRET="${DEV_CONTRACT_OCR_CALLBACK_SECRET:-}" \
+            -e CONTRACT_OCR_ANALYSIS_FUNCTION_NAME="${DEV_CONTRACT_OCR_ANALYSIS_FUNCTION_NAME:-landy-contract-ocr-dev}" \
+            -e CONTRACT_OCR_S3_BUCKET="${DEV_CONTRACT_OCR_S3_BUCKET:-}" \
+            -e CONTRACT_OCR_S3_KMS_KEY_ID="${DEV_CONTRACT_OCR_S3_KMS_KEY_ID:-}" \
+            -e CONTRACT_OCR_ANALYSIS_ENABLED="${DEV_CONTRACT_OCR_ANALYSIS_ENABLED:-false}" \
+            -e CONTRACT_PROCESSING_MODE="${DEV_CONTRACT_PROCESSING_MODE:-manual}" \
+            -e ADMIN_WEB_URL="${DEV_ADMIN_WEB_URL:-}" \
+            -e JWT_KEY="${DEV_JWT_KEY}" \
+            -e GOOGLE_CLIENT_IDS="${GLOBAL_GOOGLE_CLIENT_IDS:-}" \
+            -e NAVER_MAPS_API_KEY="${DEV_NAVER_MAPS_API_KEY:-}" \
+            -e NAVER_MAPS_API_SECRET="${DEV_NAVER_MAPS_API_SECRET:-}" \
+            -e GOOGLE_ADS_CREDENTIAL_STORE_SECRET="${DEV_GOOGLE_ADS_CREDENTIAL_STORE_SECRET:-}" \
+            -e GOOGLE_ADS_TOKEN_ENCRYPTION_KEY="${DEV_GOOGLE_ADS_TOKEN_ENCRYPTION_KEY:-}" \
+            -e MESSAGE_TRANSLATION_OPENROUTER_API_KEY="${DEV_MESSAGE_TRANSLATION_OPENROUTER_API_KEY:-}" \
+            -e MESSAGE_TRANSLATION_OPENROUTER_MODEL="${DEV_MESSAGE_TRANSLATION_OPENROUTER_MODEL:-}" \
+            -e MESSAGE_TRANSLATION_SIGNING_SECRET="${DEV_MESSAGE_TRANSLATION_SIGNING_SECRET:-}" \
+            -e MESSAGE_TRANSLATION_PREVIOUS_SIGNING_SECRET="${DEV_MESSAGE_TRANSLATION_PREVIOUS_SIGNING_SECRET:-}" \
+            -e APPLE_CLIENT_ID="${DEV_APPLE_CLIENT_ID}" \
+            -e APPLE_TEAM_ID="${DEV_APPLE_TEAM_ID}" \
+            -e APPLE_KEY_ID="${DEV_APPLE_KEY_ID}" \
+            -e APPLE_PRIVATE_KEY_BASE64="${DEV_APPLE_PRIVATE_KEY_BASE64}" \
+            -e APPLE_TOKEN_ENCRYPTION_KEY="${DEV_APPLE_TOKEN_ENCRYPTION_KEY}" \
+            -e POSTHOG_ENABLED="${DEV_POSTHOG_ENABLED:-false}" \
+            -e POSTHOG_API_KEY="${DEV_POSTHOG_API_KEY:-}" \
+            -e POSTHOG_HOST="${DEV_POSTHOG_HOST:-https://us.i.posthog.com}" \
+            -e SOLAPI_API_KEY="${GLOBAL_SOLAPI_API_KEY:-}" \
+            -e SOLAPI_API_SECRET="${GLOBAL_SOLAPI_API_SECRET:-}" \
+            -e SOLAPI_SENDER="${GLOBAL_SOLAPI_SENDER:-}" \
+            landy-backend:dev)"
+          export DEV_DEPLOY_CONTAINER_ID DEV_DEPLOY_IMAGE_ID
+          # inspect와 HTTP 조회를 포함해 최대 3분 안에 기동을 확인한다. 강제 종료 여유는 5초다.
+          if ! timeout --kill-after=5s 175s bash -euo pipefail <<'VERIFY_DEV'
+          LAST_METADATA=""
+          verify_container() {
+            local metadata container_id image_id status restarts exit_code
+            if ! metadata="$(docker container inspect --format '{{.Id}} {{.Image}} {{.State.Status}} {{.RestartCount}} {{.State.ExitCode}}' "$DEV_DEPLOY_CONTAINER_ID" 2>/dev/null)"; then
+              echo "Dev container state could not be read." >&2
+              return 1
+            fi
+            read -r container_id image_id status restarts exit_code <<< "$metadata"
+            if [ "$metadata" != "$LAST_METADATA" ]; then
+              printf 'Dev container: id=%s image=%s status=%s restarts=%s exit=%s\n' "$container_id" "$image_id" "$status" "$restarts" "$exit_code"
+              LAST_METADATA="$metadata"
+            fi
+            if [ "$container_id" != "$DEV_DEPLOY_CONTAINER_ID" ] || [ "$image_id" != "$DEV_DEPLOY_IMAGE_ID" ]; then
+              echo "Dev container does not match the image built by this deployment." >&2
+              return 1
+            fi
+            if [ "$status" != "running" ] || [ "$restarts" != "0" ]; then
+              echo "Dev container exited or restarted during startup." >&2
+              return 1
+            fi
+          }
+          while :; do
+            verify_container
+            HEALTH_RESPONSE="$(curl --silent --connect-timeout 3 --max-time 10 --write-out '\n%{http_code}' http://127.0.0.1:8080/actuator/health)" || HEALTH_RESPONSE=""
+            HEALTH_CODE="${HEALTH_RESPONSE##*$'\n'}"
+            HEALTH_BODY="${HEALTH_RESPONSE%$'\n'*}"
+            if [ "$HEALTH_CODE" = "200" ] && jq -e 'type == "object" and .status == "UP"' >/dev/null 2>&1 <<< "$HEALTH_BODY"; then
+              verify_container
+              echo "Dev backend health: HTTP 200 UP"
+              exit 0
+            fi
+            sleep 3
+          done
+          VERIFY_DEV
+          then
+            echo "Dev deployment startup verification failed or exceeded 3 minutes." >&2
+            exit 1
+          fi
+          docker image prune -f
+
+  # production: CI가 빌드한 ECR 이미지를 digest로 고정해 Docker on AL2023 EB 환경에 rolling 배포한다.
+  # 기존 Java SE 환경은 이 번들을 실행할 수 없으므로 새 Docker 환경을 만들고 전환한다.
+  #
+  # EB는 EC2·플랫폼·앱 기동과 "10초 간격 12회 연속 Ok" 판정, 구 인스턴스 종료를 기다린다.
+  # 빌드에서는 전체 검증과 실행 JAR 생성을 함께 수행하고, 이미지는 그 JAR의 실행 레이어만 조립한다.
+  # 완료 판정은 현재 ASG와 ALB 서비스 대상 전부의 버전·health·필요 용량을 확인한다.
+  # 종료된 인스턴스의 health 잔상은 제외하고, 아직 요청을 받을 수 있는 구버전은 계속 기다린다.
+  deploy-prod:
+    if: ${{ inputs.environment == 'prod' }}
+    runs-on: ubuntu-latest
+    environment: prod
+    timeout-minutes: 45
+    env:
+      AWS_REGION: ap-northeast-2
+      AWS_DEFAULT_REGION: ap-northeast-2
+      AWS_PAGER: ""
+      AWS_RETRY_MODE: standard
+      AWS_MAX_ATTEMPTS: "2"
+      EB_APPLICATION_NAME: landy
+      EB_ENVIRONMENT_NAME: ${{ inputs.eb_environment_name || 'landy-prod' }}
+      ECR_REPOSITORY: ${{ vars.ECR_REPOSITORY || 'landy' }}
+      APP_IMAGE_PLATFORM: ${{ inputs.image_platform || 'linux/arm64' }}
+      # 운영 DB의 실행 중 배치를 확인한다. 신규 환경의 기동 확인은 조회한 대상 CNAME으로 수행한다.
+      PUBLIC_BASE_URL: https://api.landy.co.kr
+      # BatchScheduleKey의 기본 cron이 하루에 발화하는 시각 전부다(KST). BatchDeployWindowTest가 일치를 확인한다.
+      BATCH_FIRE_TIMES_KST: "0300 0330 0400 0500 0820 0830 0900 0910 1000"
+
+    steps:
+      # 배포가 Job을 끊는 경우는 둘이다. ① 이미 도는 Job을 교체가 덮치는 것 — 이건 롤링 직전의
+      # batchactivity 확인이 잡는다. ② 배포가 도는 동안 Job이 새로 시작하는 것 — 실시간 확인은 미래를 모르니
+      # 이 정적 게이트가 맡는다. 그래서 창은 "발화 20분 전 ~ 발화 시각"이고 뒤쪽 여유는 두지 않는다.
+      #
+      # 20분은 검증·이미지 빌드·push·롤링을 고려한 운영 여유다. 캐시와 대상 아키텍처에 따라 달라지므로
+      # 소요 시간을 보장하지 않으며, 실제 배포 직전 아래 게이트가 발화 시각과 실행 중 Job을 다시 확인한다.
+      - name: Check upcoming batch schedule
+        if: ${{ !inputs.ignore_batch_window }}
+        env:
+          LEAD_MINUTES: 20
+        run: |
+          set -eu
+          NOW_KST="$(TZ=Asia/Seoul date '+%H%M')"
+          now_minutes=$(( 10#${NOW_KST:0:2} * 60 + 10#${NOW_KST:2:2} ))
+          for fire in $BATCH_FIRE_TIMES_KST; do
+            fire_minutes=$(( 10#${fire:0:2} * 60 + 10#${fire:2:2} ))
+            if (( now_minutes >= fire_minutes - LEAD_MINUTES && now_minutes < fire_minutes )); then
+              echo "::error::${fire} KST에 Batch가 발화합니다. 지금 배포하면 교체 중에 Job이 시작됩니다 (현재 ${NOW_KST})." >&2
+              echo "${fire} 이후에 다시 실행하세요. 그때 이미 도는 Job이 있으면 롤링 직전 확인이 기다립니다." >&2
+              echo "급하면 ignore_batch_window 를 켜고 강행합니다." >&2
+              exit 1
+            fi
+          done
+          echo "${LEAD_MINUTES}분 안에 발화할 Batch가 없습니다 (현재 ${NOW_KST} KST)."
+
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Configure AWS credentials
+        id: aws-credentials
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+          mask-aws-account-id: true
+
+      - name: Validate Elastic Beanstalk target
+        run: |
+          set -eu
+          aws sts get-caller-identity --query '{Account:Account,Arn:Arn}' --output json
+
+          APPLICATION_COUNT="$(aws elasticbeanstalk describe-applications \
+            --application-names "$EB_APPLICATION_NAME" \
+            --query 'length(Applications)' \
+            --output text)"
+          if [ "$APPLICATION_COUNT" != "1" ]; then
+            echo "Elastic Beanstalk application not found: $EB_APPLICATION_NAME" >&2
+            exit 1
+          fi
+
+          ENVIRONMENT_DETAILS="$(aws elasticbeanstalk describe-environments \
+            --application-name "$EB_APPLICATION_NAME" \
+            --environment-names "$EB_ENVIRONMENT_NAME" \
+            --no-include-deleted \
+            --query 'Environments[0]' \
+            --output json)"
+          if ! jq -e '. != null' <<< "$ENVIRONMENT_DETAILS" >/dev/null; then
+            echo "Elastic Beanstalk environment not found: $EB_ENVIRONMENT_NAME" >&2
+            exit 1
+          fi
+          STATUS="$(jq -r '.Status' <<< "$ENVIRONMENT_DETAILS")"
+          ABORTABLE_OPERATION="$(jq -r '.AbortableOperationInProgress' <<< "$ENVIRONMENT_DETAILS")"
+
+          if [ "$STATUS" != "Ready" ] || [ "$ABORTABLE_OPERATION" != "false" ]; then
+            echo "Environment is not deployable: status=$STATUS abortableOperation=$ABORTABLE_OPERATION" >&2
+            exit 1
+          fi
+
+          PLATFORM_ARN="$(jq -er '.PlatformArn // empty' <<< "$ENVIRONMENT_DETAILS")"
+          PLATFORM_BRANCH="$(aws elasticbeanstalk describe-platform-version \
+            --platform-arn "$PLATFORM_ARN" \
+            --query 'PlatformDescription.PlatformBranchName' \
+            --output text)"
+          if [ "$PLATFORM_BRANCH" != "Docker running on 64bit Amazon Linux 2023" ]; then
+            echo "Docker running on 64bit Amazon Linux 2023 (non-ECS) is required; target platform is: $PLATFORM_BRANCH" >&2
+            echo "Create a Docker environment before deploying this bundle. Java SE environments are not compatible." >&2
+            exit 1
+          fi
+
+          # 복수 InstanceTypes가 있으면 어느 타입으로 교체되어도 이미지를 실행할 수 있어야 한다.
+          case "$APP_IMAGE_PLATFORM" in
+            linux/arm64) REQUIRED_ARCHITECTURE=arm64 ;;
+            linux/amd64) REQUIRED_ARCHITECTURE=x86_64 ;;
+            *) echo "Unsupported image platform: $APP_IMAGE_PLATFORM" >&2; exit 1 ;;
+          esac
+          CONFIGURATION="$(aws elasticbeanstalk describe-configuration-settings \
+            --application-name "$EB_APPLICATION_NAME" \
+            --environment-name "$EB_ENVIRONMENT_NAME" \
+            --output json)"
+          INSTANCE_TYPE_LIST="$(jq -r '[.ConfigurationSettings[].OptionSettings[]
+            | select(.Namespace == "aws:ec2:instances" and .OptionName == "InstanceTypes")
+            | .Value][0] // empty' <<< "$CONFIGURATION")"
+          if [ -z "$INSTANCE_TYPE_LIST" ]; then
+            echo "Target environment must explicitly configure aws:ec2:instances InstanceTypes." >&2
+            exit 1
+          fi
+          IFS=',' read -r -a INSTANCE_TYPES <<< "$(printf '%s' "$INSTANCE_TYPE_LIST" | tr -d '[:space:]')"
+          if [ "${#INSTANCE_TYPES[@]}" -eq 0 ]; then
+            echo "Target environment must explicitly configure aws:ec2:instances InstanceTypes." >&2
+            exit 1
+          fi
+          INSTANCE_DETAILS="$(aws ec2 describe-instance-types \
+            --instance-types "${INSTANCE_TYPES[@]}" \
+            --query 'InstanceTypes' \
+            --output json)"
+          if ! jq -e --arg architecture "$REQUIRED_ARCHITECTURE" \
+            --argjson count "${#INSTANCE_TYPES[@]}" \
+            'length == $count and all(.[]; .ProcessorInfo.SupportedArchitectures | index($architecture) != null)' \
+            <<< "$INSTANCE_DETAILS" >/dev/null; then
+            echo "Image platform $APP_IMAGE_PLATFORM does not match every configured instance type: $INSTANCE_TYPE_LIST" >&2
+            exit 1
+          fi
+
+          # 저장소 생성/권한 변경은 배포 job에서 하지 않는다. 준비된 private ECR만 사용한다.
+          ECR_REPOSITORY_URI="$(aws ecr describe-repositories \
+            --repository-names "$ECR_REPOSITORY" \
+            --query 'repositories[0].repositoryUri' \
+            --output text)"
+          if [ -z "$ECR_REPOSITORY_URI" ] || [ "$ECR_REPOSITORY_URI" = "None" ]; then
+            echo "Existing ECR repository is required: $ECR_REPOSITORY" >&2
+            exit 1
+          fi
+          printf 'ECR_REPOSITORY_URI=%s\n' "$ECR_REPOSITORY_URI" >> "$GITHUB_ENV"
+          printf 'VERSION_LABEL=%s-%s-%s\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" >> "$GITHUB_ENV"
+          echo "Validated image platform: $APP_IMAGE_PLATFORM ($INSTANCE_TYPE_LIST)"
+
+          TARGET_CNAME="$(jq -er '.CNAME // empty' <<< "$ENVIRONMENT_DETAILS")"
+          ENVIRONMENT_ID="$(jq -er '.EnvironmentId // empty' <<< "$ENVIRONMENT_DETAILS")"
+          printf 'EB_ENVIRONMENT_ID=%s\n' "$ENVIRONMENT_ID" >> "$GITHUB_ENV"
+          printf 'TARGET_BASE_URL=http://%s\n' "$TARGET_CNAME" >> "$GITHUB_ENV"
+          echo "Validated Docker target: $EB_ENVIRONMENT_NAME ($TARGET_CNAME)"
+
+      - name: Validate deployment monitoring permissions
+        run: python3 deploy/elasticbeanstalk/deployment_monitor.py validate-before-update --timeout-seconds 60
+
+      - name: Setup JDK 25
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: basic
+          cache-read-only: false
+
+      # 전체 검증은 호스트 Docker를 사용한다. worker 2개·모듈당 fork 1개로 테스트 JVM의 중첩을 제한한다.
+      # 테스트 결과는 캐싱하지 않으며, 컴파일·포맷 등의 작업 결과만 재사용한다.
+      - name: Verify backend
+        run: |
+          set -eu
+          python3 -m unittest discover -s deploy/elasticbeanstalk/tests -v
+          chmod +x gradlew
+          ./gradlew check :landy-apis:bootJar --parallel --max-workers=2 -PtestForks=1 --build-cache --profile
+
+      - name: Upload verification profile
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: backend-verification-profile-${{ github.run_attempt }}
+          path: build/reports/profile/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Prepare verified application layers
+        run: python3 deploy/elasticbeanstalk/prepare-image-context.py
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Login to Amazon ECR
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build and push application image
+        id: app-image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: Dockerfile.prod
+          platforms: ${{ env.APP_IMAGE_PLATFORM }}
+          push: true
+          tags: ${{ env.ECR_REPOSITORY_URI }}:${{ env.VERSION_LABEL }}
+          cache-from: type=gha,scope=landy-backend-runtime-${{ env.APP_IMAGE_PLATFORM }}
+          cache-to: type=gha,mode=min,scope=landy-backend-runtime-${{ env.APP_IMAGE_PLATFORM }}
+
+      - name: Package Elastic Beanstalk image bundle
+        env:
+          IMAGE_DIGEST: ${{ steps.app-image.outputs.digest }}
+        run: |
+          set -eu
+          if ! [[ "$IMAGE_DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+            echo "Build did not produce a valid image digest." >&2
+            exit 1
+          fi
+          IMAGE_REFERENCE="${ECR_REPOSITORY_URI}@${IMAGE_DIGEST}"
+          BUNDLE_ROOT="${RUNNER_TEMP}/landy-eb-bundle"
+          BUNDLE_PATH="${RUNNER_TEMP}/landy-eb-${VERSION_LABEL}.zip"
+          mkdir -p "$BUNDLE_ROOT"
+
+          # 런타임 포트·볼륨은 저장소의 Dockerrun을 유지하고, 이번 빌드의 불변 이미지 주소만 주입한다.
+          jq --arg image "$IMAGE_REFERENCE" '.Image = {Name: $image, Update: "true"}' \
+            Dockerrun.aws.json > "$BUNDLE_ROOT/Dockerrun.aws.json"
+          cp -R .ebextensions "$BUNDLE_ROOT/.ebextensions"
+          cp -R .platform "$BUNDLE_ROOT/.platform"
+          (
+            cd "$BUNDLE_ROOT"
+            zip -qr "$BUNDLE_PATH" Dockerrun.aws.json .ebextensions .platform
+          )
+
+          ACTUAL_ROOTS="$(unzip -Z1 "$BUNDLE_PATH" | awk -F/ '{print $1}' | sort -u)"
+          EXPECTED_ROOTS="$(printf '%s\n' .ebextensions .platform Dockerrun.aws.json | sort)"
+          if [ "$ACTUAL_ROOTS" != "$EXPECTED_ROOTS" ]; then
+            echo "Unexpected image bundle contents:" >&2
+            printf '%s\n' "$ACTUAL_ROOTS" >&2
+            exit 1
+          fi
+          unzip -l "$BUNDLE_PATH"
+          printf 'IMAGE_REFERENCE=%s\n' "$IMAGE_REFERENCE" >> "$GITHUB_ENV"
+          printf 'BUNDLE_PATH=%s\n' "$BUNDLE_PATH" >> "$GITHUB_ENV"
+
+      - name: Upload source bundle and create application version
+        run: |
+          set -eu
+
+          EB_BUCKET="$(aws elasticbeanstalk create-storage-location \
+            --query 'S3Bucket' \
+            --output text)"
+          S3_KEY="landy/production/${VERSION_LABEL}.zip"
+
+          aws s3 cp "$BUNDLE_PATH" "s3://${EB_BUCKET}/${S3_KEY}"
+          aws elasticbeanstalk create-application-version \
+            --application-name "$EB_APPLICATION_NAME" \
+            --version-label "$VERSION_LABEL" \
+            --description "GitHub Actions ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}" \
+            --source-bundle "S3Bucket=${EB_BUCKET},S3Key=${S3_KEY}" \
+            --process
+
+          # .ebextensions 전처리는 보통 10초 안에 끝난다. 3초 간격으로 최대 3분 기다린다.
+          VERSION_PROCESSED=false
+          VERSION_DEADLINE=$((SECONDS + 180))
+          ATTEMPT=0
+          while [ "$SECONDS" -lt "$VERSION_DEADLINE" ]; do
+            ATTEMPT=$((ATTEMPT + 1))
+            QUERY_BUDGET=$((VERSION_DEADLINE - SECONDS))
+            if [ "$QUERY_BUDGET" -le 0 ]; then break; fi
+            if [ "$QUERY_BUDGET" -gt 15 ]; then QUERY_BUDGET=15; fi
+            VERSION_STATUS="$(timeout "${QUERY_BUDGET}s" aws elasticbeanstalk describe-application-versions \
+              --application-name "$EB_APPLICATION_NAME" \
+              --version-labels "$VERSION_LABEL" \
+              --cli-connect-timeout 3 \
+              --cli-read-timeout 10 \
+              --query 'ApplicationVersions[0].Status' \
+              --output text | tr '[:lower:]' '[:upper:]')"
+            echo "Application version status: $VERSION_STATUS (attempt $ATTEMPT)"
+
+            case "$VERSION_STATUS" in
+              PROCESSED)
+                VERSION_PROCESSED=true
+                break
+                ;;
+              FAILED)
+                echo "Elastic Beanstalk failed to process application version." >&2
+                exit 1
+                ;;
+              UNPROCESSED|PROCESSING|BUILDING)
+                ;;
+              *)
+                echo "Unexpected application version status: $VERSION_STATUS" >&2
+                exit 1
+                ;;
+            esac
+
+            REMAINING=$((VERSION_DEADLINE - SECONDS))
+            if [ "$REMAINING" -le 0 ]; then break; fi
+            if [ "$REMAINING" -gt 3 ]; then REMAINING=3; fi
+            sleep "$REMAINING"
+          done
+
+          if [ "$VERSION_PROCESSED" != "true" ]; then
+            echo "Timed out while processing application version: $VERSION_LABEL" >&2
+            exit 1
+          fi
+
+      # 롤링 직전의 마지막 확인. 여기서부터 남은 것은 EB 롤링(6.5분)뿐이라 임박 기준을 10분으로 좁힌다.
+      # 발화 직후 2분은 trigger가 돌았지만 아직 execution 행이 안 보이는 구간이라 함께 막는다.
+      # running 판정은 요청을 받은 JVM의 executor와 Batch 메타데이터를 함께 본 값이라, 인스턴스가 여럿이어도
+      # 옆 인스턴스가 돌리는 Job과 어드민에서 사람이 방금 돌린 재시작까지 잡는다.
+      # 엔드포인트에 닿지 못하면(구버전이라 없거나 앱이 죽은 경우) 막지 않는다 — 장애 복구 배포를 세우면 안 된다.
+      - name: Wait until no batch job runs or starts
+        if: ${{ !inputs.ignore_batch_window }}
+        env:
+          LEAD_MINUTES: 10
+          TAIL_MINUTES: 2
+        run: |
+          set -eu
+          WAIT_INTERVALS=24
+          CHECKS=$(( WAIT_INTERVALS + 1 ))
+          INTERVAL=30
+
+          starting_soon() {
+            local now_kst now_minutes fire fire_minutes
+            now_kst="$(TZ=Asia/Seoul date '+%H%M')"
+            now_minutes=$(( 10#${now_kst:0:2} * 60 + 10#${now_kst:2:2} ))
+            for fire in $BATCH_FIRE_TIMES_KST; do
+              fire_minutes=$(( 10#${fire:0:2} * 60 + 10#${fire:2:2} ))
+              if (( now_minutes >= fire_minutes - LEAD_MINUTES && now_minutes < fire_minutes + TAIL_MINUTES )); then
+                echo "$fire"
+                return 0
+              fi
+            done
+            return 1
+          }
+
+          for check in $(seq 1 "$CHECKS"); do
+            if fire="$(starting_soon)"; then
+              if [ "$check" -eq "$CHECKS" ]; then
+                break
+              fi
+              echo "${fire} KST 발화가 임박했습니다. ${INTERVAL}초 뒤 다시 확인합니다 (${check}/${WAIT_INTERVALS})."
+              sleep "$INTERVAL"
+              continue
+            fi
+
+            BODY="$(curl --fail --silent --max-time 10 "${PUBLIC_BASE_URL}/actuator/batchactivity" || true)"
+            RUNNING="$(printf '%s' "$BODY" \
+              | jq -r 'if .running == true or .startingSoon == true then "true" elif .running == false then "false" else "unknown" end' \
+              2>/dev/null || echo unknown)"
+            # 응답이 비어 있으면(앱이 죽었거나 엔드포인트가 없는 구버전) jq는 아무것도 내지 않는다.
+            RUNNING="${RUNNING:-unknown}"
+            case "$RUNNING" in
+              false)
+                echo "실행 중이거나 임박한 Batch Job이 없습니다."
+                exit 0
+                ;;
+              unknown)
+                echo "::warning::batchactivity 응답을 해석하지 못해 실행 여부를 확인하지 못했습니다. 배포를 계속합니다."
+                exit 0
+                ;;
+            esac
+            if [ "$check" -eq "$CHECKS" ]; then
+              break
+            fi
+            echo "Batch Job이 실행 중이거나 실제 예약 시각이 임박했습니다. ${INTERVAL}초 뒤 다시 확인합니다 (${check}/${WAIT_INTERVALS})."
+            sleep "$INTERVAL"
+          done
+          echo "::error::${WAIT_INTERVALS}회 대기 후에도 Batch Job이 실행 중이거나 발화가 임박해 있습니다." >&2
+          echo "/v1/admin/batch/executions 에서 상태를 확인하고, 필요하면 ignore_batch_window 로 강행하세요." >&2
+          exit 1
+
+      - name: Deploy application version
+        run: |
+          set -eu
+          python3 deploy/elasticbeanstalk/deployment_monitor.py validate-before-update --timeout-seconds 60
+          UPDATE_STATUS="$(timeout 30s aws elasticbeanstalk update-environment \
+            --environment-id "$EB_ENVIRONMENT_ID" \
+            --version-label "$VERSION_LABEL" \
+            --cli-connect-timeout 3 \
+            --cli-read-timeout 10 \
+            --query 'Status' \
+            --output text)"
+          echo "Environment status after update request: $UPDATE_STATUS"
+          if [ "$UPDATE_STATUS" != "Updating" ]; then
+            echo "Environment did not enter Updating state." >&2
+            exit 1
+          fi
+
+      # Ready + 이번 버전 + Abortable=false, 현재 ASG 필요 용량과 모든 ALB 서비스 대상이
+      # Deployed + Ok + healthy일 때 성공한다. 퇴역한 인스턴스의 EB health 잔상은 제외한다.
+      # 독립 조회를 병렬화하고 5초 주기로 확인한다. 각 호출과 전체 15분 예산을 함께 제한한다.
+      - name: Wait for zero-downtime deployment
+        run: python3 deploy/elasticbeanstalk/deployment_monitor.py wait
+
+      # 새 환경 전환 전에도 기존 운영 도메인이 아닌 대상 ALB → Nginx → 앱 경로를 확인한다.
+      # redirect를 따라가면 기존 환경을 검사할 수 있으므로 대상 CNAME에서 직접 200을 받아야 한다.
+      - name: Verify target health endpoint
+        run: |
+          set -eu
+          HEALTH_STATUS="$(timeout 75s curl --fail --silent --show-error \
+            --connect-timeout 3 \
+            --max-time 10 \
+            --retry 6 \
+            --retry-max-time 60 \
+            --retry-delay 5 \
+            --retry-all-errors \
+            --output /dev/null \
+            --write-out '%{http_code}' \
+            "${TARGET_BASE_URL}/actuator/health/liveness")"
+          if [ "$HEALTH_STATUS" != "200" ]; then
+            echo "Target health endpoint returned HTTP $HEALTH_STATUS; expected 200 without a redirect." >&2
+            exit 1
+          fi
+
+      - name: Write deployment summary
+        run: |
+          {
+            echo '## Elastic Beanstalk deployment succeeded'
+            echo
+            echo "- Application: \`$EB_APPLICATION_NAME\`"
+            echo "- Environment: \`$EB_ENVIRONMENT_NAME\`"
+            echo "- Target health URL: \`$TARGET_BASE_URL/actuator/health/liveness\`"
+            echo "- Version: \`$VERSION_LABEL\`"
+            echo "- Image: \`$IMAGE_REFERENCE\`"
+            echo "- Platform: \`$APP_IMAGE_PLATFORM\`"
+            echo "- Region: \`$AWS_REGION\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Print recent Elastic Beanstalk events on failure
+        if: ${{ failure() && steps.aws-credentials.outcome == 'success' }}
+        run: |
+          timeout 15s aws elasticbeanstalk describe-events \
+            --application-name "$EB_APPLICATION_NAME" \
+            --environment-name "$EB_ENVIRONMENT_NAME" \
+            --max-records 30 \
+            --max-items 30 \
+            --cli-connect-timeout 3 \
+            --cli-read-timeout 10 \
+            --query 'Events[*].[EventDate,Severity,Message]' \
+            --output table || true

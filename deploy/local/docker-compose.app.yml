@@ -1,0 +1,121 @@
+# 저장소 루트에서 ./gradlew :landy-apis:bootJar 후 실행한다.
+# docker compose --env-file deploy/local/.env.local \
+#   -f deploy/local/docker-compose.app.yml up -d
+# 로컬 환경의 프로젝트 기본값. -p/COMPOSE_PROJECT_NAME을 지정하면 그 값이 우선한다.
+name: landy-local
+
+services:
+  app:
+    image: eclipse-temurin:25-jre-alpine
+    container_name: landy-local-app
+    working_dir: /app
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    volumes:
+      - ../../landy-apis/build/libs:/app/libs:ro
+      - ../../logs:/app/logs
+      - ./run-app.sh:/app/run-app.sh:ro
+      # 외부 키를 사용하면 호스트 디렉터리를 지정한다. 파일이 없는 호스트 경로는 만들지 않는다.
+      - type: bind
+        source: ${FIREBASE_SERVICE_ACCOUNT_DIRECTORY:-../../local/firebase}
+        target: /app/firebase
+        read_only: true
+        bind:
+          create_host_path: false
+    environment:
+      TZ: Asia/Seoul
+      SPRING_PROFILES_ACTIVE: local
+      # local 프로파일의 기본값(false)을 덮어써 새 DB와 기존 로컬 DB에 Flyway를 적용한다.
+      SPRING_FLYWAY_ENABLED: "true"
+      DB_URL: jdbc:postgresql://postgres:5432/landy
+      DB_USERNAME: landy
+      DB_PASSWORD: landy
+      JWT_KEY: ${JWT_KEY:-landy-is-perfect-landy-is-perfect}
+      GOOGLE_CLIENT_IDS: ${GOOGLE_CLIENT_IDS:-}
+      MESSAGE_TRANSLATION_OPENROUTER_API_KEY: ${MESSAGE_TRANSLATION_OPENROUTER_API_KEY:-}
+      MESSAGE_TRANSLATION_OPENROUTER_MODEL: ${MESSAGE_TRANSLATION_OPENROUTER_MODEL:-}
+      MESSAGE_TRANSLATION_SIGNING_SECRET: ${MESSAGE_TRANSLATION_SIGNING_SECRET:-}
+      MESSAGE_TRANSLATION_PREVIOUS_SIGNING_SECRET: ${MESSAGE_TRANSLATION_PREVIOUS_SIGNING_SECRET:-}
+      GOOGLE_ADS_CREDENTIAL_STORE_SECRET: ${GOOGLE_ADS_CREDENTIAL_STORE_SECRET:-}
+      GOOGLE_ADS_TOKEN_ENCRYPTION_KEY: ${GOOGLE_ADS_TOKEN_ENCRYPTION_KEY:-}
+      NAVER_MAPS_API_KEY: ${NAVER_MAPS_API_KEY:-}
+      NAVER_MAPS_API_SECRET: ${NAVER_MAPS_API_SECRET:-}
+      APPLE_CLIENT_ID: ${APPLE_CLIENT_ID:?APPLE_CLIENT_ID is required}
+      APPLE_TEAM_ID: ${APPLE_TEAM_ID:?APPLE_TEAM_ID is required}
+      APPLE_KEY_ID: ${APPLE_KEY_ID:?APPLE_KEY_ID is required}
+      APPLE_PRIVATE_KEY_BASE64: ${APPLE_PRIVATE_KEY_BASE64:?APPLE_PRIVATE_KEY_BASE64 is required}
+      APPLE_TOKEN_ENCRYPTION_KEY: ${APPLE_TOKEN_ENCRYPTION_KEY:?APPLE_TOKEN_ENCRYPTION_KEY is required}
+      # 호스트 키 디렉터리는 위 volume에서 선택하고, 앱에서 읽는 컨테이너 경로는 고정한다.
+      FIREBASE_SERVICE_ACCOUNT_PATH: file:/app/firebase/service-account.json
+      # 기본 구성에는 S3 에뮬레이터가 없다. 계약서/집수리 파일 연동에는 실제 개발 리소스를 설정한다.
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-local-contract-ocr}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-local-contract-ocr-secret}
+      AWS_SESSION_TOKEN: ${AWS_SESSION_TOKEN:-}
+      AWS_REGION: ap-northeast-2
+      CONTRACT_OCR_CALLBACK_SECRET: ${CONTRACT_OCR_CALLBACK_SECRET:-landy-is-best-landy-is-best-landy-is-best-landy-is-best}
+      CONTRACT_OCR_ANALYSIS_ENABLED: "false"
+      CONTRACT_OCR_ANALYSIS_FUNCTION_NAME: landy-contract-analysis-local
+      CONTRACT_OCR_S3_BUCKET: ${CONTRACT_OCR_S3_BUCKET:-landy-contract-ocr-local}
+      CONTRACT_OCR_S3_KMS_KEY_ID: ${CONTRACT_OCR_S3_KMS_KEY_ID:-alias/landy-contract-ocr-local}
+      NOTIFICATION_SCHEDULE_ENABLED: ${NOTIFICATION_SCHEDULE_ENABLED:-false}
+      FCM_SILENT_WAKEUP_ENABLED: ${FCM_SILENT_WAKEUP_ENABLED:-false}
+      ALIMTALK_SCHEDULE_ENABLED: ${ALIMTALK_SCHEDULE_ENABLED:-false}
+      JWT_REFRESH_CLEANUP_ENABLED: ${JWT_REFRESH_CLEANUP_ENABLED:-true}
+      SLACK_CONTRACT_ENABLED: ${SLACK_CONTRACT_ENABLED:-false}
+      SLACK_CONTRACT_WEBHOOK_URL: ${SLACK_CONTRACT_WEBHOOK_URL:-}
+      ADMIN_WEB_URL: ${ADMIN_WEB_URL:-}
+      POSTHOG_ENABLED: ${POSTHOG_ENABLED:-false}
+      POSTHOG_API_KEY: ${POSTHOG_API_KEY:-}
+      POSTHOG_HOST: ${POSTHOG_HOST:-https://us.i.posthog.com}
+      SOLAPI_API_KEY: ${SOLAPI_API_KEY:-}
+      SOLAPI_API_SECRET: ${SOLAPI_API_SECRET:-}
+      SOLAPI_SENDER: ${SOLAPI_SENDER:-}
+      PHONE_VERIFICATION_REVIEW_PHONE: ${PHONE_VERIFICATION_REVIEW_PHONE:-010-0000-0000}
+      PHONE_VERIFICATION_REVIEW_CODE: ${PHONE_VERIFICATION_REVIEW_CODE:-}
+    command: ["sh", "/app/run-app.sh"]
+    stop_grace_period: 180s
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health/liveness >/dev/null || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 20
+      start_period: 60s
+    networks:
+      - landy-local
+
+  postgres:
+    # PostgreSQL 18 데이터 경로를 유지한다. 기존 볼륨은 DEPLOY.md의 V84 전환 절차로
+    # 아키텍처 호환성을 먼저 확인하며, arm64 → amd64 전환은 새 볼륨에 논리 복원한다.
+    # V84가 필요한 확장만 생성하도록 이미지의 자동 확장 설치는 비활성화한다.
+    image: postgis/postgis:18-3.6-alpine@sha256:2ab991c532f501a92f184f76cd60219a4736607260efb0e6a96ff28f7b3a5228
+    platform: linux/amd64
+    tmpfs:
+      - /docker-entrypoint-initdb.d
+    container_name: landy-local-postgres
+    ports:
+      - "127.0.0.1:5432:5432"
+    environment:
+      POSTGRES_DB: landy
+      POSTGRES_USER: landy
+      POSTGRES_PASSWORD: landy
+      TZ: Asia/Seoul
+    volumes:
+      - landy-local-postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U landy -d landy"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    networks:
+      - landy-local
+
+networks:
+  landy-local:
+    name: landy-local
+
+volumes:
+  landy-local-postgres-data:

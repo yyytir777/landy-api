@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+
+    <!--
+      모든 로그 줄을 `yyyy-MM-ddTHH:mm:ss.SSS LEVEL [thread] [traceId/userId] logger : message`로 남긴다.
+      Spring Boot 기본 패턴의 PID·애플리케이션명과 timezone 표시는 생략하고,
+      CONSOLE은 시간=cyan, 레벨=심각도별 기본색, 실행 문맥·스레드=faint, logger=cyan,
+      구분자·메시지=터미널 기본색으로 출력한다. FILE은 ANSI 코드 없는 같은 구조로 남긴다.
+      각 로그 호출부는 traceId·userId를 직접 넣지 않아도 된다.
+      HTTP·배치 실행 문맥 밖이거나 인증 전이라 MDC 값이 없으면 `-`로 출력한다.
+      userId는 MDC의 원본 값을 그대로 출력해 텍스트·구조화 로그에서 같은 식별자를 사용한다.
+      defaults.xml이 이 프로퍼티들을 참조하므로 반드시 include보다 먼저 정의한다.
+    -->
+    <property name="CONSOLE_LOG_PATTERN"
+              value="%clr(%d{yyyy-MM-dd'T'HH:mm:ss.SSS}){cyan} %clr(%p){} %clr([%-15.15t] [%X{traceId:--}/%X{userId:--}]){faint} %clr(%-40.40logger{39}){cyan} : %m%n${LOG_EXCEPTION_CONVERSION_WORD:-%wEx}"/>
+    <property name="FILE_LOG_PATTERN"
+              value="%d{yyyy-MM-dd'T'HH:mm:ss.SSS} %p [%-15.15t] [%X{traceId:--}/%X{userId:--}] %-40.40logger{39} : %m%n${LOG_EXCEPTION_CONVERSION_WORD:-%wEx}"/>
+
+    <!-- Spring Boot 기본 설정 그대로 가져오기 -->
+    <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
+    <include resource="org/springframework/boot/logging/logback/console-appender.xml"/>
+
+    <!-- local·test: 콘솔만. 테스트가 프로젝트 루트 logs/에 로그 파일을 쌓지 않게 한다. -->
+    <springProfile name="local | test">
+        <root level="INFO">
+            <appender-ref ref="CONSOLE"/>
+        </root>
+    </springProfile>
+
+    <!--
+      local·test 제외: 파일 appender 추가.
+      애플리케이션 로그는 컨테이너 stdout으로 수집하고, 이 파일은 로컬 조사용 사본으로만 유지한다.
+      파일당 100MB·전체 1GB·30일로 회전을 제한한다.
+      JVM GC 로그는 Logback과 별개로 /app/gc/gc.log에 기록한다. 호스트 Alloy가 GC 파일만 선택적으로
+      Grafana Cloud Loki로 보내며, 이 파일이나 애플리케이션 stdout은 Loki 수집 대상에 포함하지 않는다.
+    -->
+    <springProfile name="!local &amp; !test">
+        <appender name="FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
+            <immediateFlush>true</immediateFlush>
+            <file>logs/application.log</file>
+            <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+                <fileNamePattern>logs/application.%d{yyyy-MM-dd}.%i.log</fileNamePattern>
+                <maxFileSize>100MB</maxFileSize>
+                <maxHistory>30</maxHistory>
+                <totalSizeCap>1GB</totalSizeCap>
+            </rollingPolicy>
+            <encoder>
+                <pattern>${FILE_LOG_PATTERN}</pattern>
+            </encoder>
+        </appender>
+        <root level="INFO">
+            <appender-ref ref="CONSOLE"/>
+            <appender-ref ref="FILE"/>
+        </root>
+    </springProfile>
+
+</configuration>

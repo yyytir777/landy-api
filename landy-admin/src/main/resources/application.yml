@@ -1,0 +1,9 @@
+# 관리자 단독 실행의 이름과 설정 import만 둔다. 통합 실행에서는 API의 application.yml에 가려지므로
+# 관리자 설정은 landy-admin.yml에 둔다.
+spring:
+  application:
+    name: landy-admin
+  config:
+    import:
+      - classpath:landy-runtime.yml
+      - classpath:landy-admin.yml

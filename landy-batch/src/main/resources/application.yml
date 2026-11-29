@@ -1,0 +1,11 @@
+# 배치 단독 실행의 이름·설정 import와 HTTP 비활성화만 둔다. 통합 실행에서는 API의 application.yml에
+# 가려지므로 배치 설정은 landy-batch.yml에 둔다.
+spring:
+  application:
+    name: landy-batch
+  config:
+    import:
+      - classpath:landy-runtime.yml
+      - classpath:landy-batch.yml
+  main:
+    web-application-type: none

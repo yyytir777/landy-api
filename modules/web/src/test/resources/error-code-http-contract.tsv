@@ -1,0 +1,121 @@
+code	status	title	type	detail
+INTERNAL_ERROR	500	Internal Server Error	/problems/internal-error	서버 내부에 오류가 발생했습니다
+NOT_FOUND	404	Not Found	/problems/not-found	요청한 리소스를 찾을 수 없습니다
+METHOD_NOT_ALLOWED	405	Method Not Allowed	/problems/method-not-allowed	지원하지 않는 HTTP 메서드입니다
+UNSUPPORTED_MEDIA_TYPE	415	Unsupported Media Type	/problems/unsupported-media-type	지원하지 않는 요청 본문 형식입니다.
+NOT_ACCEPTABLE	406	Not Acceptable	/problems/not-acceptable	요청한 응답 형식을 제공할 수 없습니다.
+TRANSIENT_CONFLICT	503	Service Unavailable	/problems/transient-conflict	일시적인 처리 충돌이 발생했습니다. 잠시 후 다시 시도해주세요.
+PATH_VARIABLE_INVALID	400	Bad Request	/problems/path-variable-invalid	경로 변수 값이 올바르지 않습니다.
+QUERY_PARAM_INVALID	400	Bad Request	/problems/query-param-invalid	쿼리 파라미터 값이 올바르지 않습니다.
+REQUEST_BODY_INVALID	400	Bad Request	/problems/request-body-invalid	요청 본문이 올바르지 않습니다.
+INVALID_REQUEST	400	Bad Request	/problems/invalid-request	요청이 올바르지 않습니다.
+ACCESS_TOKEN_MISSING	401	Unauthorized	/problems/access-token-missing	Access 토큰이 필요합니다.
+ACCESS_TOKEN_INVALID	401	Unauthorized	/problems/access-token-invalid	유효하지 않은 Access 토큰입니다.
+ACCESS_TOKEN_EXPIRED	401	Unauthorized	/problems/access-token-expired	Access 토큰이 만료되었습니다.
+REFRESH_TOKEN_EXPIRED	401	Unauthorized	/problems/refresh-token-expired	Refresh 토큰이 만료되었습니다.
+REFRESH_TOKEN_NOT_FOUND	401	Unauthorized	/problems/refresh-token-not-found	유효하지 않은 Refresh 토큰입니다.
+OAUTH_AUTHENTICATION_FAILED	401	Unauthorized	/problems/oauth-authentication-failed	OAuth 인증에 실패했습니다
+OAUTH_PROVIDER_UNAVAILABLE	503	Service Unavailable	/problems/oauth-provider-unavailable	OAuth 제공자를 일시적으로 사용할 수 없습니다.
+APPLE_TOKEN_REVOCATION_FAILED	502	Bad Gateway	/problems/apple-token-revocation-failed	Apple 계정 연결 해제에 실패했습니다.
+PHONE_ALREADY_REGISTERED	409	Conflict	/problems/phone-already-registered	이미 가입된 번호입니다.
+PHONE_VERIFICATION_REQUIRED	403	Forbidden	/problems/phone-verification-required	전화번호 인증이 필요합니다.
+PHONE_VERIFICATION_EXPIRED	400	Bad Request	/problems/phone-verification-expired	인증번호가 만료되었습니다.
+PHONE_VERIFICATION_INVALID	400	Bad Request	/problems/phone-verification-invalid	인증번호가 올바르지 않습니다.
+SMS_SEND_FAILED	502	Bad Gateway	/problems/sms-send-failed	SMS 발송에 실패했습니다.
+USER_NOT_FOUND	404	Not Found	/problems/user-not-found	유저를 찾을 수 없습니다.
+TENANT_NOT_FOUND	404	Not Found	/problems/tenant-not-found	임차인을 찾을 수 없습니다.
+TENANT_FORBIDDEN	403	Forbidden	/problems/tenant-forbidden	임차인에 접근할 권한이 없습니다.
+TENANT_PARKING_INVALID	422	Unprocessable Content	/problems/tenant-parking-invalid	주차 이용 여부, 차량번호 또는 호실 입력이 올바르지 않습니다.
+TENANT_CONTRACT_TYPE_IMMUTABLE	422	Unprocessable Content	/problems/tenant-contract-type-immutable	등록한 계약 유형은 변경할 수 없습니다.
+TENANT_ROOM_NUMBER_DUPLICATED	409	Conflict	/problems/tenant-room-number-duplicated	이미 등록된 호실입니다.
+TENANT_CONTRACT_DATE_INVALID	422	Unprocessable Content	/problems/tenant-contract-date-invalid	계약 종료일은 시작일보다 빠를 수 없습니다.
+TENANT_BILLING_MONTH_OUTSIDE_CONTRACT	422	Unprocessable Content	/problems/tenant-billing-month-outside-contract	선택한 월이 계약 기간에 포함되지 않습니다.
+TENANT_BILLING_CYCLE_TIMING_INVALID	422	Unprocessable Content	/problems/tenant-billing-cycle-timing-invalid	기간 일시납은 선불만 지원합니다.
+TENANT_BILLING_AMOUNT_INVALID	422	Unprocessable Content	/problems/tenant-billing-amount-invalid	임대료와 관리비는 각각 0원 이상이며 합계가 1,000억 원 이하여야 합니다.
+TENANT_ONE_TIME_START_DATE_IMMUTABLE	422	Unprocessable Content	/problems/tenant-one-time-start-date-immutable	기간 일시납 계약의 시작일은 수정할 수 없습니다.
+TENANT_BILLING_POLICY_NOT_FOUND	500	Internal Server Error	/problems/tenant-billing-policy-not-found	청구 조건을 찾을 수 없습니다.
+ALIMTALK_NOT_ELIGIBLE	422	Unprocessable Content	/problems/alimtalk-not-eligible	지금은 이 임차인에게 알림톡을 보낼 수 없습니다.
+ALIMTALK_ALREADY_SENT	409	Conflict	/problems/alimtalk-already-sent	오늘은 이미 미납 고지서를 보냈습니다.
+ALIMTALK_UNAVAILABLE	503	Service Unavailable	/problems/alimtalk-unavailable	알림톡 발송이 설정되지 않았습니다.
+ROOM_NOT_FOUND	404	Not Found	/problems/room-not-found	호실을 찾을 수 없습니다.
+ROOM_FORBIDDEN	403	Forbidden	/problems/room-forbidden	호실에 접근할 권한이 없습니다.
+ROOM_NAME_DUPLICATED	409	Conflict	/problems/room-name-duplicated	이미 등록된 호실 이름입니다.
+ROOM_HAS_TENANTS	409	Conflict	/problems/room-has-tenants	임차인이 있는 호실은 삭제할 수 없습니다.
+ROOM_TENANT_MISMATCH	422	Unprocessable Content	/problems/room-tenant-mismatch	해당 호실의 임차인이 아닙니다.
+ROOM_MEMO_NOT_FOUND	404	Not Found	/problems/room-memo-not-found	호실 메모를 찾을 수 없습니다.
+PROPERTY_NOT_FOUND	404	Not Found	/problems/property-not-found	건물을 찾을 수 없습니다.
+PROPERTY_FORBIDDEN	403	Forbidden	/problems/property-forbidden	건물에 접근할 권한이 없습니다.
+PROPERTY_HAS_TENANTS	409	Conflict	/problems/property-has-tenants	임차인이 있는 건물은 삭제할 수 없습니다.
+PROPERTY_LAST_UNDELETABLE	422	Unprocessable Content	/problems/property-last-undeletable	마지막 남은 건물은 삭제할 수 없습니다.
+CONTRACT_OCR_JOB_NOT_FOUND	404	Not Found	/problems/contract-ocr-job-not-found	계약서 분석 작업을 찾을 수 없습니다.
+CONTRACT_OCR_DOCUMENT_NOT_FOUND	404	Not Found	/problems/contract-ocr-document-not-found	계약서 분석 대상을 찾을 수 없습니다.
+CONTRACT_OCR_SOURCE_NOT_FOUND	404	Not Found	/problems/contract-ocr-source-not-found	계약서 원본을 찾을 수 없습니다.
+CONTRACT_OCR_ADMISSION_CLOSED	503	Service Unavailable	/problems/contract-ocr-admission-closed	계약서 분석 접수가 일시 중단되었습니다.
+CONTRACT_OCR_ACTIVE_JOB_LIMIT_EXCEEDED	429	Too Many Requests	/problems/contract-ocr-active-job-limit-exceeded	진행 중인 계약서 분석 작업이 있습니다.
+CONTRACT_OCR_GLOBAL_CONTRACT_CAPACITY_EXCEEDED	429	Too Many Requests	/problems/contract-ocr-global-contract-capacity-exceeded	계약서 분석 대기 용량이 가득 찼습니다.
+CONTRACT_OCR_COMMIT_CAPACITY_EXCEEDED	429	Too Many Requests	/problems/contract-ocr-commit-capacity-exceeded	계약서 업로드 확인 요청이 많습니다.
+CONTRACT_OCR_IDEMPOTENCY_CONFLICT	409	Conflict	/problems/contract-ocr-idempotency-conflict	같은 요청 키에 다른 계약서 분석 요청이 사용되었습니다.
+CONTRACT_OCR_UPLOAD_INVALID	422	Unprocessable Content	/problems/contract-ocr-upload-invalid	업로드한 계약서 원본을 확인할 수 없습니다.
+CONTRACT_OCR_JOB_NOT_COMMITTABLE	409	Conflict	/problems/contract-ocr-job-not-committable	현재 상태에서는 계약서 분석을 시작할 수 없습니다.
+CONTRACT_OCR_DOCUMENT_NOT_RETRYABLE	409	Conflict	/problems/contract-ocr-document-not-retryable	현재 상태에서는 계약서 분석을 재시도할 수 없습니다.
+CONTRACT_OCR_RETRY_NOT_READY	409	Conflict	/problems/contract-ocr-retry-not-ready	계약서 분석을 아직 재시도할 수 없습니다.
+CONTRACT_OCR_STORAGE_UNAVAILABLE	503	Service Unavailable	/problems/contract-ocr-storage-unavailable	계약서 분석 저장소를 일시적으로 사용할 수 없습니다.
+CONTRACT_OCR_STORED_DOCUMENT_NOT_FOUND	404	Not Found	/problems/contract-ocr-stored-document-not-found	보관된 계약서를 찾을 수 없습니다.
+CONTRACT_OCR_DRAFT_NOT_AVAILABLE	409	Conflict	/problems/contract-ocr-draft-not-available	현재 상태에서는 계약서 초안을 조회하거나 수정할 수 없습니다.
+CONTRACT_OCR_DRAFT_REVISION_CONFLICT	409	Conflict	/problems/contract-ocr-draft-revision-conflict	계약서 초안 revision이 충돌했습니다.
+CONTRACT_OCR_DRAFT_INVALID	422	Unprocessable Content	/problems/contract-ocr-draft-invalid	계약서 초안 값이 올바르지 않습니다.
+CONTRACT_OCR_DOCUMENT_NOT_DISCARDABLE	409	Conflict	/problems/contract-ocr-document-not-discardable	현재 상태에서는 계약서를 제외할 수 없습니다.
+CONTRACT_OCR_REGISTRATION_NOT_ALLOWED	409	Conflict	/problems/contract-ocr-registration-not-allowed	현재 상태에서는 계약서로 임차인을 등록할 수 없습니다.
+CONTRACT_OCR_STORED_DOCUMENT_DELETE_NOT_READY	409	Conflict	/problems/contract-ocr-stored-document-delete-not-ready	계약서 등록 작업이 끝난 뒤 삭제할 수 있습니다.
+MAINTENANCE_VENDOR_NOT_FOUND	404	Not Found	/problems/maintenance-vendor-not-found	업체를 찾을 수 없습니다.
+MAINTENANCE_REQUEST_NOT_FOUND	404	Not Found	/problems/maintenance-request-not-found	유지보수 요청을 찾을 수 없습니다.
+MAINTENANCE_QUOTE_NOT_FOUND	404	Not Found	/problems/maintenance-quote-not-found	견적을 찾을 수 없습니다.
+MAINTENANCE_FORBIDDEN	403	Forbidden	/problems/maintenance-forbidden	유지보수 요청에 접근할 권한이 없습니다.
+MAINTENANCE_STATE_CONFLICT	409	Conflict	/problems/maintenance-state-conflict	현재 상태에서는 요청을 처리할 수 없습니다.
+MAINTENANCE_VALIDATION_FAILED	422	Unprocessable Content	/problems/maintenance-validation-failed	유지보수 요청 값이 올바르지 않습니다.
+MAINTENANCE_PHOTO_NOT_FOUND	404	Not Found	/problems/maintenance-photo-not-found	요청 사진을 찾을 수 없습니다.
+MAINTENANCE_PHOTO_INVALID	422	Unprocessable Content	/problems/maintenance-photo-invalid	요청 사진을 확인할 수 없습니다.
+MAINTENANCE_PHOTO_LIMIT_EXCEEDED	409	Conflict	/problems/maintenance-photo-limit-exceeded	요청 사진 개수 제한을 초과했습니다.
+MAINTENANCE_PHOTO_UPLOAD_PENDING	409	Conflict	/problems/maintenance-photo-upload-pending	사진 업로드가 완료되지 않았습니다.
+MAINTENANCE_STORAGE_UNAVAILABLE	503	Service Unavailable	/problems/maintenance-storage-unavailable	사진 저장소를 일시적으로 사용할 수 없습니다.
+PAYMENT_NOT_FOUND	404	Not Found	/problems/payment-not-found	납부 내역을 찾을 수 없습니다.
+PAYMENT_FORBIDDEN	403	Forbidden	/problems/payment-forbidden	해당 납부 내역에 대한 접근 권한이 없습니다.
+PAYMENT_DUPLICATED	409	Conflict	/problems/payment-duplicated	이미 등록된 납부 내역입니다.
+PAYMENT_PAID_AT_IN_FUTURE	422	Unprocessable Content	/problems/payment-paid-at-in-future	납부일은 미래 날짜일 수 없습니다.
+PAYMENT_DATE_RANGE_INVALID	422	Unprocessable Content	/problems/payment-date-range-invalid	조회 종료월은 시작월보다 빠를 수 없습니다.
+PAYMENT_NOT_BILLABLE	422	Unprocessable Content	/problems/payment-not-billable	선택한 월에는 청구되는 금액이 없습니다.
+PAYMENT_ALLOCATION_INVALID	422	Unprocessable Content	/problems/payment-allocation-invalid	임대료·관리비 배분이 납부 정보와 일치하지 않습니다.
+RENTAL_MONTH_INVALID	422	Unprocessable Content	/problems/rental-month-invalid	조회 월은 이번 달까지 지정할 수 있습니다.
+EXPENSE_NOT_FOUND	404	Not Found	/problems/expense-not-found	지출 내역을 찾을 수 없습니다.
+EXPENSE_FORBIDDEN	403	Forbidden	/problems/expense-forbidden	해당 지출 내역에 대한 접근 권한이 없습니다.
+EXPENSE_SPENT_AT_IN_FUTURE	422	Unprocessable Content	/problems/expense-spent-at-in-future	지출일은 미래 날짜일 수 없습니다.
+EXPENSE_DATE_RANGE_INVALID	422	Unprocessable Content	/problems/expense-date-range-invalid	조회 시작일은 종료일 이하여야 하고, 조회 기간은 최대 366일입니다.
+EXPENSE_RESULT_TOO_LARGE	422	Unprocessable Content	/problems/expense-result-too-large	조회 결과가 너무 많습니다. 기간을 좁혀서 다시 조회해 주세요.
+EXPENSE_ROOM_MISMATCH	422	Unprocessable Content	/problems/expense-room-mismatch	지출의 호실은 선택한 건물에 속해야 합니다.
+EXPENSE_RECURRENCE_INVALID	422	Unprocessable Content	/problems/expense-recurrence-invalid	반복 주기 또는 종료일이 올바르지 않습니다.
+EXPENSE_RECURRENCE_START_IN_PAST	422	Unprocessable Content	/problems/expense-recurrence-start-in-past	정기 지출의 첫 발생일은 오늘 또는 미래여야 합니다.
+EXPENSE_SCOPE_INVALID	422	Unprocessable Content	/problems/expense-scope-invalid	지출 유형과 적용 범위가 올바르지 않습니다.
+EXPENSE_RECURRING_LOCATION_IMMUTABLE	422	Unprocessable Content	/problems/expense-recurring-location-immutable	정기 지출의 건물·호실과 개별 회차 날짜는 변경할 수 없습니다.
+NOTIFICATION_NOT_FOUND	404	Not Found	/problems/notification-not-found	알림을 찾을 수 없습니다.
+NOTIFICATION_FORBIDDEN	403	Forbidden	/problems/notification-forbidden	알림에 접근할 권한이 없습니다.
+SMS_TEMPLATE_NOT_FOUND	404	Not Found	/problems/sms-template-not-found	문자 템플릿을 찾을 수 없습니다.
+SMS_TEMPLATE_FORBIDDEN	403	Forbidden	/problems/sms-template-forbidden	문자 템플릿에 접근할 권한이 없습니다.
+SMS_HISTORY_NOT_FOUND	404	Not Found	/problems/sms-history-not-found	문자 발송 이력을 찾을 수 없습니다.
+SMS_HISTORY_FORBIDDEN	403	Forbidden	/problems/sms-history-forbidden	문자 발송 이력에 접근할 권한이 없습니다.
+FCM_FAILED	500	Internal Server Error	/problems/fcm-failed	FCM 메시지 발송에 실패했습니다.
+TENANT_ONE_TIME_END_DATE_REQUIRED	422	Unprocessable Content	/problems/tenant-one-time-end-date-required	기간 일시납 계약은 종료일이 필요합니다.
+TENANT_ONE_TIME_RENT_CHANGE_NOT_ALLOWED	422	Unprocessable Content	/problems/tenant-one-time-rent-change-not-allowed	확정된 기간 일시납 임대료는 변경할 수 없습니다.
+TENANT_BILLING_HISTORY_CONFLICT	422	Unprocessable Content	/problems/tenant-billing-history-conflict	계약 기간 변경으로 확정된 청구 또는 납부 회차를 없앨 수 없습니다.
+MANAGEMENT_CONTACT_NOT_FOUND	404	Not Found	/problems/management-contact-not-found	관리 연락처를 찾을 수 없습니다.
+SUBSCRIPTION_VERIFICATION_UNAVAILABLE	503	Service Unavailable	/problems/subscription-verification-unavailable	구독 혜택을 확인할 수 없습니다. 잠시 후 다시 시도해주세요.
+SUBSCRIPTION_SYNC_UNAVAILABLE	503	Service Unavailable	/problems/subscription-sync-unavailable	스토어 구독 상태를 확인할 수 없습니다. 잠시 후 다시 시도해주세요.
+SUBSCRIPTION_PROVIDER_DISABLED	503	Service Unavailable	/problems/subscription-provider-disabled	스토어 구독 연동이 활성화되지 않았습니다.
+REVENUECAT_WEBHOOK_UNAUTHORIZED	401	Unauthorized	/problems/revenuecat-webhook-unauthorized	구독 웹훅 인증에 실패했습니다.
+REVENUECAT_WEBHOOK_INVALID	400	Bad Request	/problems/revenuecat-webhook-invalid	구독 웹훅 요청이 올바르지 않습니다.
+USAGE_ALLOWANCE_EXHAUSTED	409	Conflict	/problems/usage-allowance-exhausted	무료 이용 횟수가 부족합니다.
+TRANSLATION_LANGUAGE_UNDETERMINED	422	Unprocessable Content	/problems/translation-language-undetermined	답장할 언어를 확인하기 어려워요. 세입자가 보낸 문장을 조금 더 붙여넣어 주세요.
+TRANSLATION_LANGUAGE_UNSUPPORTED	422	Unprocessable Content	/problems/translation-language-unsupported	이 메시지의 언어는 아직 번역할 수 없어요.
+TRANSLATION_CONTEXT_INVALID	422	Unprocessable Content	/problems/translation-context-invalid	메시지를 다시 해석해 주세요.
+TRANSLATION_CONTEXT_EXPIRED	410	Gone	/problems/translation-context-expired	해석한 지 시간이 지났어요. 같은 메시지를 다시 해석해 주세요.
+TRANSLATION_RATE_LIMITED	429	Too Many Requests	/problems/translation-rate-limited	번역 요청이 많습니다. 잠시 후 다시 시도해 주세요.
+TRANSLATION_UNAVAILABLE	503	Service Unavailable	/problems/translation-unavailable	번역 서비스를 잠시 사용할 수 없습니다. 잠시 후 다시 시도해 주세요.

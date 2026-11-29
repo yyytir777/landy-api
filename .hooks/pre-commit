@@ -1,0 +1,9 @@
+#!/usr/bin/env sh
+set -eu
+
+cd "$(git rev-parse --show-toplevel)"
+
+if ! ./gradlew spotlessCheck; then
+    echo "Formatting issues found. Run './gradlew spotlessApply' and stage the changes."
+    exit 1
+fi

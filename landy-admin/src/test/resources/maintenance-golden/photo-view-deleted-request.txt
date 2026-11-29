@@ -1,0 +1,3 @@
+HTTP 404
+Content-Type: application/problem+json
+{"detail":"유지보수 요청을 찾을 수 없습니다.","instance":"/v1/admin/maintenance-requests/707/photos/501/view-url","status":404,"title":"Not Found","type":"/problems/maintenance-request-not-found"}

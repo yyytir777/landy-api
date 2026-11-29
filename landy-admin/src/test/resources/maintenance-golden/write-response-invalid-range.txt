@@ -1,0 +1,3 @@
+HTTP 422
+Content-Type: application/problem+json
+{"detail":"유지보수 요청 값이 올바르지 않습니다.","instance":"/v1/admin/maintenance-quotes/614/response","status":422,"title":"Unprocessable Content","type":"/problems/maintenance-validation-failed"}

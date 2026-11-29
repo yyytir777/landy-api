@@ -1,0 +1,200 @@
+# 실행 모듈이 공유하는 공통 런타임 설정이다. 관리자·선택 분석(contract-ocr)만 쓰는 값은 landy-admin.yml,
+# 배치만 쓰는 값은 landy-batch.yml이 소유한다. 같은 키를 core 프로파일 파일(application-{profile}.yml)에 두면
+# 실행 모듈 파일보다 우선하므로 모듈 소유 키는 core 설정에 다시 넣지 않는다.
+spring:
+  task:
+    execution:
+      # 배치 전용 TaskExecutor가 있어도 일반 @Async용 applicationTaskExecutor를 별도로 만든다.
+      mode: force
+      shutdown:
+        # 기본값(false)이면 컨텍스트 종료가 executor.shutdownNow()를 불러 실행 중인 @Async 스레드를
+        # 인터럽트하고 기다리지 않는다. 임대인이 요청한 미납 알림톡 제출이 그 순간 끊기면
+        # markSubmitted만 커밋된 PENDING이 남는데, 제출 여부를 모르는 상태의 재전송은 이중 과금이라
+        # 서버가 스스로 풀 수 없다. 배포 게이트는 배치 발화 시각만 보므로 이 경로를 지켜 주지 못한다.
+        await-termination: true
+        # SolapiAlimtalkClient의 전체 callTimeout 50초 뒤 결과 기록까지 끝나도록 60초 기다린다.
+        #
+        # await-termination=true는 executor 자체 lifecycle stop 대기를 건너뛴다.
+        # AsyncShutdownLifecycle이 bean destroy 전에 먼저 최대 60초 drain하여 DB가 닫히기 전에 결과를 쓴다.
+        # 웹·배치의 별도 종료 대기까지 합친 상한이 호스트의 stop timeout 안에 들어가야 한다.
+        # 대기열이 길거나 DB가 멈춰 제한 시간을 넘긴 제출은 PENDING으로 남을 수 있다.
+        # 제출 여부를 확인하기 전에는 자동 재전송하지 않는다.
+        await-termination-period: 60s
+
+  datasource:
+    driver-class-name: org.postgresql.Driver
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+
+  flyway:
+    locations: classpath:db/migration
+    # CREATE INDEX CONCURRENTLY migration은 transaction 밖에서 실행되므로 schema-history lock도 session lock을 쓴다.
+    postgresql:
+      transactional-lock: false
+
+  jpa:
+    open-in-view: false
+
+  jackson:
+    default-property-inclusion: non_null
+
+# 컨테이너 헬스체크는 liveness(/actuator/health/liveness)를 사용한다 — 프로세스 생존만 판정.
+# /actuator/health는 DB 등 외부 의존성까지 집계(deep health)하므로 장애 시 503이 되어
+# 앱 재시작으로 해결되지 않는 문제에 헬스체크가 반응하는 것을 피한다.
+management:
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+springdoc:
+  api-docs:
+    enabled: true
+
+scalar:
+  enabled: true
+
+oauth:
+  google:
+    client-ids: ${GOOGLE_CLIENT_IDS:}
+  apple:
+    client-id: ${APPLE_CLIENT_ID}
+    team-id: ${APPLE_TEAM_ID}
+    key-id: ${APPLE_KEY_ID}
+    private-key-base64: ${APPLE_PRIVATE_KEY_BASE64}
+    token-encryption-key: ${APPLE_TOKEN_ENCRYPTION_KEY}
+
+message-translation:
+  openrouter:
+    base-url: ${MESSAGE_TRANSLATION_OPENROUTER_BASE_URL:https://openrouter.ai/api/v1}
+    api-key: ${MESSAGE_TRANSLATION_OPENROUTER_API_KEY:}
+    model: ${MESSAGE_TRANSLATION_OPENROUTER_MODEL:}
+  signing-secret: ${MESSAGE_TRANSLATION_SIGNING_SECRET:}
+  previous-signing-secret: ${MESSAGE_TRANSLATION_PREVIOUS_SIGNING_SECRET:}
+  token-validity: 30m
+  # 3,000자 원문 분석·답장 변환이 약 10~12초 걸린다. 앱의 번역 요청 제한(35초)보다 짧게 둔다.
+  timeout: 25s
+  account-per-minute: 12
+  global-per-day: 4000
+  concurrent-calls: 16
+
+jwt:
+  key: ${JWT_KEY}
+  access: 1800000 # 30분
+  # 소비자 앱의 장기 미사용 후 복귀를 위한 회전 시점부터의 inactivity TTL.
+  # 각 회전이 60일을 다시 부여하므로 세션 absolute cap은 따로 두지 않는다.
+  refresh: 5184000000 # 60일
+
+firebase:
+  service-account-path: classpath:firebase/service-account.json
+
+fcm:
+  silent-wakeup:
+    # 사용자 기기 토큰 등록·해제 시 구독하는 topic. 발송 TTL·분석 라벨은 관리자·배치 설정이 각각 소유한다.
+    topic: silent-wakeup
+
+solapi:
+  api-key: ${SOLAPI_API_KEY:-}
+  api-secret: ${SOLAPI_API_SECRET:-}
+  sender: ${SOLAPI_SENDER:-}
+
+phone-verification:
+  # App Store 심사용 예약 번호. review-code가 있으면 이 번호에는 SMS를 보내지 않고 review-code로 인증하며,
+  # 심사 계정끼리 같은 번호로 가입할 수 있게 중복 검사도 하지 않는다.
+  # DB 유니크 인덱스가 010-0000-XXXX 대역만 제외하므로(V70) 이 대역 안에서만 고른다. 벗어나면 기동하지 않는다.
+  review-phone: ${PHONE_VERIFICATION_REVIEW_PHONE:010-0000-0000}
+  # 6자리 숫자. 비어 있으면 예약 번호도 일반 번호처럼 SMS로 인증한다. 저장소에 두지 않고 운영 환경변수로만 넣는다.
+  review-code: ${PHONE_VERIFICATION_REVIEW_CODE:}
+
+posthog:
+  enabled: ${POSTHOG_ENABLED:false}
+  api-key: ${POSTHOG_API_KEY:}
+  host: ${POSTHOG_HOST:https://us.i.posthog.com}
+
+slack:
+  feedback:
+    webhook-url: ${SLACK_FEEDBACK_WEBHOOK_URL:}
+  contract:
+    enabled: ${SLACK_CONTRACT_ENABLED:true}
+    webhook-url: ${SLACK_CONTRACT_WEBHOOK_URL:}
+
+admin:
+  # Slack 검수 링크 등에 쓰는 어드민 페이지 base URL (비우면 링크 생략)
+  web-url: ${ADMIN_WEB_URL:}
+
+notification:
+  retry:
+    # 예약 알림의 실제 시도 기회는 09:00·09:10 두 번뿐이며 날짜가 지나면 TARGET_DATE_PASSED로 종결한다.
+    # 납부 확인·계약 결과·수동 알림은 날짜로 만료하지 않고 다음 일일 Job에서 남은 횟수만큼 재시도한다.
+    max-attempts: 2
+    # 재시작 간격(10분)보다 짧아야 한다. 같게 두면 09:10 실행의 retryBefore가 09:00 실행의
+    # lastAttemptedAt보다 앞서 계산돼(생성 Step 소요만큼) 재시도 대상이 조회되지 않는다.
+    delay-minutes: 5
+
+contract-ocr:
+  admission:
+    open: ${CONTRACT_OCR_ADMISSION_OPEN:true}
+    max-active-jobs-per-user: 5
+    # 제출 후 등록·반려가 끝나지 않은 검수 대기 문서의 전역 한도
+    max-active-documents: 100
+    retry-after: 30s
+  s3:
+    bucket: ${CONTRACT_OCR_S3_BUCKET:}
+    region: ap-northeast-2
+    kms-key-id: ${CONTRACT_OCR_S3_KMS_KEY_ID:}
+    endpoint: ${CONTRACT_OCR_S3_ENDPOINT:}
+    upload-descriptor-ttl: 30m
+    temporary-tag: retention=temporary
+    stored-tag: retention=stored
+    connection-timeout: 2s
+    socket-timeout: 3s
+    api-call-timeout: 5s
+    api-call-attempt-timeout: 4s
+    draft-max-bytes: 1048576
+    commit-timeout: 30s
+    head-concurrency: 4
+    max-concurrent-commits: 2
+    commit-retry-after: 5s
+
+property:
+  geocoding:
+    client-id: ${NAVER_MAPS_API_KEY:}
+    client-secret: ${NAVER_MAPS_API_SECRET:}
+
+maintenance:
+  storage:
+    # 기본은 기존 OCR 비공개 저장소를 공유하고, 사진은 maintenance/requests/ 경로에 저장한다.
+    # 별도 설정이 있으면 우선 사용한다. bucket이 비어 있으면 사진 저장/열람 요청만 503으로 응답한다.
+    # 인증은 기본 AWS credential chain을 사용하며, 이 설정에 자격증명을 저장하지 않는다.
+    bucket: ${MAINTENANCE_STORAGE_BUCKET:${contract-ocr.s3.bucket:}}
+    region: ${MAINTENANCE_STORAGE_REGION:${contract-ocr.s3.region:ap-northeast-2}}
+    endpoint: ${MAINTENANCE_STORAGE_ENDPOINT:${contract-ocr.s3.endpoint:}}
+    kms-key-id: ${MAINTENANCE_STORAGE_KMS_KEY_ID:${contract-ocr.s3.kms-key-id:}}
+    # 업로드/열람 URL 최대 5분. 일일 사진 정리는 업로드 URL 만료 후 24시간을 기다린다.
+
+# SDK 키와 서버 secret은 다르며, disabled여도 서버 grant는 유효하다.
+revenuecat:
+  enabled: ${REVENUECAT_ENABLED:false}
+  project-id: ${REVENUECAT_PROJECT_ID:}
+  api-key: ${REVENUECAT_API_KEY:}
+  pro-entitlement-id: ${REVENUECAT_PRO_ENTITLEMENT_ID:}
+  access-environment: ${REVENUECAT_ACCESS_ENVIRONMENT:PRODUCTION}
+  sandbox-review-user-uuids: ${REVENUECAT_SANDBOX_REVIEW_USER_UUIDS:}
+  webhook:
+    authorization: ${REVENUECAT_WEBHOOK_AUTHORIZATION:}
+    signing-secret: ${REVENUECAT_WEBHOOK_SIGNING_SECRET:}
+
+---
+# application-prod.yml은 이 파일과 실행 모듈 파일(landy-admin.yml·landy-batch.yml)의 모든 import보다 우선한다.
+# 배치가 자기 endpoint를 더한 목록으로 덮어쓸 수 있도록 공통 노출 목록은 이 import 문서에 둔다.
+spring:
+  config:
+    activate:
+      on-profile: prod
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, prometheus

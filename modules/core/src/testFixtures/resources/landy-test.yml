@@ -1,0 +1,74 @@
+spring:
+  profiles:
+    active: test
+  batch:
+    job:
+      enabled: false
+  task:
+    execution:
+      mode: force
+  flyway:
+    enabled: false # 테스트는 H2 + ddl-auto=create-drop (엔티티에서 스키마 생성)
+    postgresql:
+      transactional-lock: false
+  datasource:
+    driver-class-name: org.h2.Driver
+    url: jdbc:h2:mem:landy-test;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;NON_KEYWORDS=VALUE
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+
+posthog:
+  enabled: false
+
+jwt:
+  key: asdfarqwfnvlqbviqhfilkasfljwalhbv
+  access: 600000
+  refresh: 30000000
+
+phone-verification:
+  ttl-millis: 180000
+  code-length: 6
+  review-phone: 010-0000-0000
+  review-code: ""
+
+oauth:
+  google:
+    client-ids: ${GOOGLE_CLIENT_IDS:}
+  apple:
+    client-id: com.landy.test
+    team-id: TESTTEAM
+    key-id: TESTKEY
+    private-key-base64: MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgJI4XUZPWbCaRjtVkIsfSnxizxUhciTuwmE6S3NVIWM6hRANCAAT39u6wNYdT1kmhpZNXCWRTcTM36FKL3fSrLX7+pi5KBT2FjjncUdbsrzOUyQngSUF2SIJw0nKSCKn3mVyzSnI2
+    token-encryption-key: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+
+firebase:
+  service-account-path: classpath:firebase/service-account.json
+
+fcm:
+  silent-wakeup:
+    topic: silent-wakeup
+    ttl-millis: 82800000
+    analytics-label: silent_wakeup
+
+slack:
+  contract:
+    enabled: false
+
+notification:
+  schedule:
+
+contract-ocr:
+  analysis:
+    enabled: false
+  callback:
+    secret: test-contract-ocr-callback-secret-32bytes
+  lambda:
+    region: ap-northeast-2
+    analysis-function-name: landy-contract-analysis-test
+  s3:
+    bucket: landy-contract-ocr-test
+    region: ap-northeast-2
+    kms-key-id: alias/landy-contract-ocr-test

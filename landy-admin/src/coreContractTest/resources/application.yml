@@ -1,0 +1,8 @@
+# 관리자 실행 설정에 core fixture의 공통 테스트 설정(landy-test.yml)을 덮는다. main application.yml을 가린다.
+# 이 suite는 core 사용자 경로와 데이터 계약을 대조하므로 core 빈이 기대는 테스트 값도 함께 읽는다.
+spring:
+  config:
+    import:
+      - classpath:landy-runtime.yml
+      - classpath:landy-admin.yml
+      - classpath:landy-test.yml

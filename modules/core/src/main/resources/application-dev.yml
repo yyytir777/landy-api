@@ -1,0 +1,49 @@
+spring:
+  flyway:
+    enabled: true
+    # 기존 DB에 Flyway를 처음 붙일 때 V1만 baseline 처리한다.
+    # V2 이후 변경이 이미 반영된 DB라면 실제 기준점에 맞춰 조정해야 한다.
+    baseline-on-migrate: true
+    baseline-version: 1
+
+  jpa:
+    hibernate:
+      ddl-auto: validate # 스키마는 Flyway가 관리, Hibernate는 엔티티 - 스키마 검증만
+
+slack:
+  contract:
+    # dev는 기본적으로 Slack 알림을 보내지 않으며, 필요할 때 환경변수로 활성화한다.
+    # 활성화할 경우, SLACK_CONTRACT_WEBHOOK_URL 환경변수에 Slack Webhook URL을 설정해야 한다.
+    enabled: ${SLACK_CONTRACT_ENABLED:false}
+
+# 선택 분석 Lambda·worker callback 같은 관리자 소유 값의 dev 기본값은 landy-admin.yml의 dev 문서에 있다.
+contract-ocr:
+  s3:
+    bucket: ${CONTRACT_OCR_S3_BUCKET}
+    region: ap-northeast-2
+    kms-key-id: ${CONTRACT_OCR_S3_KMS_KEY_ID}
+    endpoint: ${CONTRACT_OCR_S3_ENDPOINT:}
+    upload-descriptor-ttl: 30m
+    temporary-tag: retention=temporary
+    stored-tag: retention=stored
+    connection-timeout: 2s
+    socket-timeout: 3s
+    api-call-timeout: 5s
+    api-call-attempt-timeout: 4s
+    draft-max-bytes: 1048576
+    commit-timeout: 30s
+    head-concurrency: 4
+    max-concurrent-commits: 2
+    commit-retry-after: 5s
+
+# dev에는 내부 테스트 데이터만 저장한다는 전제로, 디버깅 편의를 위해 거부된 요청 값을 남긴다.
+# 실사용자·prod 복원 데이터를 dev에 주입할 때는 이 설정을 먼저 false로 바꾼다(prod는 기본값 false).
+landy:
+  logging:
+    include-rejected-values: true
+
+# 강등한 진단 로그(FCM 구독 결과·OCR claim 판정·Slack 생략 사유 등)를 여기서는 그대로 본다.
+# prod에서는 같은 로그가 노이즈라 INFO로 막힌다.
+logging:
+  level:
+    com.landy: DEBUG

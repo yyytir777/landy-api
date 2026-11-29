@@ -1,0 +1,26 @@
+**
+# 디렉터리를 재포함하면 하위의 build·test 출력까지 context에 들어오므로 빌드 입력 파일만 허용한다.
+!gradlew
+!build.gradle.kts
+!settings.gradle.kts
+!libs.versions.toml
+!gradle/wrapper/**
+!landy-apis/build.gradle.kts
+!landy-apis/src/main/**
+!landy-admin/build.gradle.kts
+!landy-admin/lombok.config
+!landy-admin/src/main/**
+!landy-batch/build.gradle.kts
+!landy-batch/src/main/**
+!modules/*/build.gradle.kts
+!modules/contract-ocr/lombok.config
+!modules/*/src/main/**
+!deploy/elasticbeanstalk/docker-entrypoint.sh
+**/.DS_Store
+# 런타임 비밀은 빌드 컨텍스트와 모든 이미지 레이어에서 제외한다.
+**/src/main/resources/firebase/**
+**/firebase-service-account*.json
+**/.env*
+**/*.pem
+**/*.p12
+**/*.jks

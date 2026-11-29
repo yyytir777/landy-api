@@ -1,0 +1,7 @@
+# main application.yml을 가리므로 관리자 실행과 같은 설정 import를 읽고, 마지막 관리자 테스트 값이 덮어쓴다.
+spring:
+  config:
+    import:
+      - classpath:landy-runtime.yml
+      - classpath:landy-admin.yml
+      - classpath:admin-test.yml

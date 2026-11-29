@@ -1,0 +1,49 @@
+// JVM의 /app/gc/gc.log를 호스트 /var/log/landy/gc/gc.log로 bind mount한다.
+// 활성 파일만 추적한다. 회전 파일까지 glob으로 읽으면 같은 로그를 다시 보낼 수 있다.
+// Alloy가 중단된 사이 회전한 파일의 재수집까지 보장하지는 않는다.
+loki.source.file "jvm_gc" {
+  targets = [
+    {
+      "__path__"    = "/var/log/landy/gc/gc.log",
+      "environment" = "prod",
+      "instance"    = constants.hostname,
+      "service"     = "landy-backend",
+      "log_type"    = "gc",
+    },
+  ]
+
+  forward_to = [loki.process.jvm_gc.receiver]
+}
+
+loki.process "jvm_gc" {
+  // JDK 21의 utctime,uptime,level,tags 형식: [2026-09-30T10:12:01.133+0000][0.055s][info][gc,init] ...
+  // heap 상세도 줄마다 decorator가 붙으므로 multiline으로 서로 다른 GC 로그를 합치지 않는다.
+  stage.regex {
+    expression = "^\\[(?P<time>[^]]+)\\]\\[[^]]+\\]\\[(?P<level>[a-z]+) *\\]"
+  }
+
+  stage.timestamp {
+    source            = "time"
+    format            = "2006-01-02T15:04:05.000-0700"
+    action_on_failure = "skip"
+  }
+
+  // 시간·GC ID·JVM 인자·사용자 문맥은 라벨로 추가하지 않는다.
+  stage.labels {
+    values = { level = "" }
+  }
+
+  forward_to = [loki.write.grafana_cloud.receiver]
+}
+
+loki.write "grafana_cloud" {
+  endpoint {
+    url = sys.env("GRAFANA_CLOUD_LOKI_URL")
+
+    basic_auth {
+      username = sys.env("GRAFANA_CLOUD_LOKI_USER")
+      // configure-alloy.sh가 별도 토큰 또는 기존 Grafana Cloud 토큰으로 해석한 값이다.
+      password = sys.env("GRAFANA_CLOUD_LOKI_API_TOKEN")
+    }
+  }
+}

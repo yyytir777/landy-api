@@ -1,0 +1,2 @@
+# fail2ban action landy-nginx-map 이 관리한다. 형식: "<client ip> 1;" 한 줄씩. 배포 시 이 빈 파일로 초기화되고
+# postdeploy hook 이 fail2ban 을 재시작하면 남은 bantime 의 ban 이 다시 적힌다.

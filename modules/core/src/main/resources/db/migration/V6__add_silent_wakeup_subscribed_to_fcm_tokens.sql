@@ -1,0 +1,2 @@
+ALTER TABLE fcm_tokens
+    ADD COLUMN IF NOT EXISTS silent_wakeup_subscribed BOOLEAN NOT NULL DEFAULT FALSE;

@@ -1,0 +1,17 @@
+**
+# 운영 이미지는 검증한 JAR의 추출 레이어와 entrypoint만 받는다.
+!build/container/dependencies/**
+!build/container/spring-boot-loader/**
+!build/container/spring-boot-loader/
+!build/container/snapshot-dependencies/**
+!build/container/snapshot-dependencies/
+!build/container/application/**
+!build/container/runtime/
+!build/container/runtime/**
+!deploy/elasticbeanstalk/docker-entrypoint.sh
+**/.DS_Store
+**/firebase-service-account*.json
+**/.env*
+**/*.pem
+**/*.p12
+**/*.jks

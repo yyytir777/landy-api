@@ -1,0 +1,38 @@
+# Landy EB 인스턴스의 fail2ban 설정. postdeploy hook 이 /etc/fail2ban/jail.local 로 설치한다.
+#
+# ALB 뒤에서는 인스턴스가 보는 TCP source 가 ALB 사설 IP 라 iptables/nftables 차단은 의미가 없다.
+# 그래서 ban 은 nginx 단에서 한다: action 이 X-Forwarded-For 마지막 hop(=client IP, limiter 와 같은 키)을
+# conf.d/landy_fail2ban_banned.map 에 적고 nginx 를 reload 하면 01_landy_fail2ban 의 map 이 403 으로 끊는다.
+#
+# ban 상태는 인스턴스 수명 안에서만 유효하다. 인스턴스가 교체되면 이전 ban 을 물려받지 않고,
+# 같은 인스턴스의 재시작·재배포에서는 sqlite 로 남은 bantime 을 복원한다. 모바일 사용자는 통신사 NAT 뒤에서 IP 를 공유하므로
+# 명시한 탐색 공격 경로에만 반응하고, 정상 경로의 401 같은 오류에는 반응하지 않는다.
+
+[DEFAULT]
+# ALB·VPC 내부·loopback 은 대상이 아니다.
+ignoreip  = 127.0.0.1/8 ::1 172.31.0.0/16
+bantime   = 1h
+findtime  = 10m
+maxretry  = 10
+# 1시간 차단 정책에 맞춰 sqlite 이력은 하루만 보관한다.
+dbpurgeage = 1d
+# nginx access.log 는 파일이라 polling 이 가장 예측 가능하다(pyinotify 미설치 환경).
+backend   = polling
+# 기본 action 은 nginx map 갱신. iptables 계열 action 은 이 인스턴스에 설치돼 있지 않다.
+banaction = landy-nginx-map
+action    = %(banaction)s[name=%(__name__)s]
+
+# sshd: EB 인스턴스는 SSM Session Manager 로 접속하고 22 번 포트를 외부에 열지 않는 것이 원칙이다.
+# 방화벽 패키지가 없는 AL2023 기본 이미지에서 iptables action 은 동작하지 않으므로 켜지 않는다.
+[sshd]
+enabled = false
+
+# 필터에 명시한 비밀 파일/VCS·WordPress·phpMyAdmin·CGI 탐색만 센다.
+# 루트·favicon·문서·API·미등록 경로 자체는 차단 근거가 아니다. 10분 10회 탐색이면 1시간 차단한다.
+[landy-nginx-probe]
+enabled  = true
+filter   = landy-nginx-probe
+logpath  = /var/log/nginx/access.log
+maxretry = 10
+findtime = 10m
+bantime  = 1h

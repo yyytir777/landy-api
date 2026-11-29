@@ -1,0 +1,24 @@
+# 배치 실행기(landy-batch)와 관리자 화면(landy-admin)이 따로 가진 운영 메타데이터의 기준이다.
+# 두 실행 모듈은 서로 참조하지 않으므로 각 모듈 테스트가 자기 상수를 이 파일과 대조한다.
+# schedule: 예약 키와 그 키가 시작하는 Job 이름. 키 목록은 batch_schedules 마이그레이션의 최종 상태와도 같아야 한다.
+# step: 실제 JobConfig가 만드는 Step 이름과 처리 형태(CHUNK·TASKLET).
+schedule	DAILY_NOTIFICATION	dailyNotificationJob
+schedule	DAILY_NOTIFICATION_RETRY	dailyNotificationJob
+schedule	DUE_ALIMTALK	dueAlimtalkJob
+schedule	DUE_ALIMTALK_RETRY	dueAlimtalkJob
+schedule	DAILY_DISPATCH_AUDIT	dailyDispatchAuditJob
+schedule	SILENT_WAKEUP	silentWakeupJob
+schedule	REFRESH_TOKEN_HISTORY_CLEANUP	refreshTokenHistoryCleanupJob
+schedule	MAINTENANCE_REQUEST_EXPIRY	maintenanceRequestExpiryJob
+schedule	MAINTENANCE_PHOTO_CLEANUP	maintenancePhotoCleanupJob
+schedule	SUBSCRIPTION_RECONCILIATION	subscriptionReconciliationJob
+step	generateDailyNotificationByUserStep	CHUNK
+step	dispatchDailyNotificationOutboxStep	TASKLET
+step	generateDueAlimtalkOutboxByUserStep	CHUNK
+step	dispatchDueAlimtalkOutboxStep	TASKLET
+step	auditUnresolvedDispatchStep	TASKLET
+step	sendSilentWakeupStep	TASKLET
+step	deleteExpiredRefreshTokenHistoryStep	TASKLET
+step	expireMaintenanceRequestsStep	TASKLET
+step	cleanupMaintenancePhotosStep	TASKLET
+step	reconcileSubscriptionsStep	CHUNK

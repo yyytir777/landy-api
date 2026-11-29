@@ -1,0 +1,108 @@
+HELP.md
+.gradle
+.kotlin/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+### STS ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+bin/
+!**/src/main/**/bin/
+!**/src/test/**/bin/
+
+### IntelliJ IDEA ###
+.idea
+*.iws
+*.iml
+*.ipr
+out/
+!**/src/main/**/out/
+!**/src/test/**/out/
+
+### NetBeans ###
+/nbproject/private/
+/nbbuild/
+**/dist/
+/nbdist/
+/.nb-gradle/
+
+### Python 배포 도구 ###
+__pycache__/
+
+### VS Code ###
+.vscode/
+
+### Mac OS ###
+.DS_Store
+
+### 환경변수 / 시크릿 ###
+.env.*
+*.env
+# .env.example 템플릿은 (하위 디렉토리 포함) 추적한다. 실제 .env/시크릿만 무시.
+!.env.example
+!**/.env.example
+# 루트 환경별 템플릿만 추적하고 실제 .env.local·.env.prod는 계속 제외한다.
+!/.env.prod.example
+!/.env.local.example
+
+### 로그 ###
+*.log
+logs/
+log/
+
+### 테스트 / 커버리지 ###
+test-results/
+jacoco/
+.kover/
+
+### Terraform ###
+*.tfstate
+*.tfstate.*
+*.tfstate.backup
+*.tfvars
+!*.tfvars.example
+*.pem
+*.p8
+.terraform/
+.terraform.lock.hcl
+crash.log
+crash.*.log
+
+### Firebase Admin SDK ###
+**/src/main/resources/firebase/service-account.json
+
+.codex
+.claude
+.agents
+
+### Local plans / reviews / handoff reports (see AGENTS.md) ###
+docs/architecture/
+docs/notes/
+docs/plans/
+docs/reports/
+docs/reviews/
+docs/superpowers/
+docs/FRONTEND_*.md
+docs/RECURRING_EXPENSES_DESIGN.md
+docs/TENANT_CONTRACT_TYPES.md
+docs/EXPENSES_UNIFICATION_DESIGN.md
+
+local/
+# deploy/local은 공유 실행 설정이다. .env.* 등 실제 비밀 파일의 개별 ignore 규칙은 유지한다.
+!/deploy/local/
+# Local Codex worktrees
+.worktrees/
+
+### Local generated data / review output ###
+.codex-review-log/
+__pycache__/
+*.py[cod]
+/artifacts/

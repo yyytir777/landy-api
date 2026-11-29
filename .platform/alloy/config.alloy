@@ -1,0 +1,93 @@
+// Loki URL·사용자가 모두 있으면 configure-alloy.sh가 logs.alloy를 이 설정 뒤에 붙인다.
+// EB Nginx의 loopback 전용 metrics 경로를 통해 앱 지표를 수집한다.
+prometheus.scrape "landy_backend" {
+  targets = [
+    {
+      "__address__" = "127.0.0.1:80",
+      "environment" = "prod",
+      "instance"    = constants.hostname,
+      "service"     = "landy-backend",
+    },
+  ]
+
+  metrics_path    = "/actuator/prometheus"
+  scrape_interval = "60s"
+  scrape_timeout  = "10s"
+
+  forward_to = [prometheus.remote_write.grafana_cloud.receiver]
+}
+
+// 호스트 메모리와 프로세스별 RSS. JVM 지표만으로는 인스턴스 사양(t4g.small → micro 등)을 판단할 수 없어
+// 같은 호스트의 OS·nginx·Alloy·fail2ban·EB 에이전트가 쓰는 몫까지 본다.
+// Grafana Cloud Free 플랜의 활성 series 한도를 넘지 않도록 아래 host_allowlist에 적은 series만 보낸다.
+prometheus.exporter.unix "host" {
+  // meminfo: 전체·가용·스왑, vmstat: OOM kill·스왑 입출력, pressure: 메모리 압박(PSI)
+  set_collectors = ["meminfo", "vmstat", "pressure"]
+}
+
+prometheus.exporter.process "host" {
+  track_threads = false
+  gather_smaps  = false
+
+  // 명령어 이름(comm)으로만 묶는다. cmdline은 JVM 옵션 등 민감한 값을 담을 수 있어 라벨로 쓰지 않는다.
+  // 빈 cmdline인 커널 스레드는 제외된다.
+  matcher {
+    name    = "{{.Comm}}"
+    cmdline = [".+"]
+  }
+}
+
+discovery.relabel "host" {
+  targets = array.concat(prometheus.exporter.unix.host.targets, prometheus.exporter.process.host.targets)
+
+  rule {
+    target_label = "environment"
+    replacement  = "prod"
+  }
+
+  rule {
+    target_label = "instance"
+    replacement  = constants.hostname
+  }
+
+  rule {
+    target_label = "service"
+    replacement  = "landy-host"
+  }
+}
+
+prometheus.scrape "host" {
+  targets         = discovery.relabel.host.output
+  scrape_interval = "60s"
+  scrape_timeout  = "10s"
+
+  forward_to = [prometheus.relabel.host_allowlist.receiver]
+}
+
+prometheus.relabel "host_allowlist" {
+  forward_to = [prometheus.remote_write.grafana_cloud.receiver]
+
+  rule {
+    source_labels = ["__name__"]
+    regex         = "node_memory_(MemTotal|MemAvailable|MemFree|Buffers|Cached|SwapTotal|SwapFree)_bytes|node_vmstat_(oom_kill|pswpin|pswpout)|node_pressure_memory_(waiting|stalled)_seconds_total|namedprocess_namegroup_(memory_bytes|num_procs)"
+    action        = "keep"
+  }
+
+  // 프로세스 메모리는 실제 점유(resident)와 스왑된 양(swapped)만 남긴다.
+  rule {
+    source_labels = ["__name__", "memtype"]
+    regex         = "namedprocess_namegroup_memory_bytes;(virtual|proportional.*)"
+    action        = "drop"
+  }
+}
+
+prometheus.remote_write "grafana_cloud" {
+  endpoint {
+    url = sys.env("GRAFANA_CLOUD_PROMETHEUS_URL")
+
+    basic_auth {
+      username = sys.env("GRAFANA_CLOUD_PROMETHEUS_USER")
+      password = sys.env("GRAFANA_CLOUD_API_TOKEN")
+    }
+  }
+}

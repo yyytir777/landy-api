@@ -1,0 +1,3 @@
+HTTP 404
+Content-Type: application/problem+json
+{"detail":"요청 사진을 찾을 수 없습니다.","instance":"/v1/admin/maintenance-requests/701/photos/503/view-url","status":404,"title":"Not Found","type":"/problems/maintenance-photo-not-found"}

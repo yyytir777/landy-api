@@ -1,0 +1,11 @@
+# Job별 테스트가 구성한 H2/스키마를 사용하며 운영 PostgreSQL·외부 연동 설정을 가져오지 않는다.
+spring:
+  datasource:
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+  flyway:
+    enabled: false
+  batch:
+    job:
+      enabled: false

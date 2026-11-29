@@ -1,0 +1,30 @@
+# contract-ocr 테스트 컨텍스트가 공통 실행 설정(landy-runtime.yml) 위에 덧씌우는 테스트 값이다. core 빈 없이 기동하는
+# 테스트가 spring.config.import로 이 파일을 읽는다. 키와 값은 core 테스트 fixture(landy-test.yml)의 같은 키와 같다.
+# DB 테스트는 PostgreSQL 컨테이너의 datasource·Flyway·ddl validate를 테스트마다 지정하므로 H2 설정은 두지 않는다.
+spring:
+  profiles:
+    active: test
+  task:
+    execution:
+      mode: force
+  flyway:
+    postgresql:
+      transactional-lock: false
+
+# 검수 요청·자동 등록 실패 Slack 알림을 보내지 않는다(webhook 없이 기동한다).
+slack:
+  contract:
+    enabled: false
+
+contract-ocr:
+  analysis:
+    enabled: false
+  callback:
+    secret: test-contract-ocr-callback-secret-32bytes
+  lambda:
+    region: ap-northeast-2
+    analysis-function-name: landy-contract-analysis-test
+  s3:
+    bucket: landy-contract-ocr-test
+    region: ap-northeast-2
+    kms-key-id: alias/landy-contract-ocr-test

@@ -1,0 +1,44 @@
+name: Slack PR Notification
+
+on:
+  pull_request:
+    types: [opened, reopened, ready_for_review]
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    # Draft PR는 ready_for_review 전까지 알림 제외
+    if: github.event.pull_request.draft == false
+    steps:
+      - name: Send Slack Notification
+        uses: slackapi/slack-github-action@v4.0.0
+        with:
+          webhook: ${{ secrets.GLOBAL_SLACK_PR_NOTIFICATION_URL }}
+          webhook-type: incoming-webhook
+          payload: |
+            text: ":inbox_tray: 새 PR이 열렸습니다: #${{ github.event.pull_request.number }} ${{ github.event.pull_request.title }}"
+            attachments:
+              - color: "#2da44e"
+                blocks:
+                  - type: header
+                    text:
+                      type: plain_text
+                      text: ":inbox_tray: 새 PR이 열렸습니다"
+                      emoji: true
+                  - type: section
+                    text:
+                      type: mrkdwn
+                      text: "<${{ github.event.pull_request.html_url }}|*#${{ github.event.pull_request.number }} ${{ github.event.pull_request.title }}*>"
+                  - type: section
+                    text:
+                      type: mrkdwn
+                      text: ":file_folder: `${{ github.event.repository.name }}`  ·  :bust_in_silhouette: ${{ github.event.pull_request.user.login }}\n:herb: `${{ github.event.pull_request.head.ref }}` → `${{ github.event.pull_request.base.ref }}`"
+                  - type: actions
+                    elements:
+                      - type: button
+                        text:
+                          type: plain_text
+                          text: "PR 보러가기 →"
+                          emoji: true
+                        url: "${{ github.event.pull_request.html_url }}"
+                        style: primary

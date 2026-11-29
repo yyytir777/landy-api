@@ -1,0 +1,69 @@
+# 관리자(선택 분석 contract-ocr 포함) 테스트 설정이다. core fixture의 landy-test.yml 중 관리자가 읽는 키만 같은 값으로 둔다.
+# application.yml과 각 테스트의 spring.config.import가 이 파일을 읽는다. 관리자 진입점은 관리자·contract-ocr 패키지만 스캔하므로
+# 사용자 경로 빈이 읽는 키는 두지 않는다. 데이터 계약 suite(coreContractTest)만 core fixture 설정을 읽는다.
+# 이름을 landy-admin-test.yml로 두면 test 프로파일에서 landy-admin.yml의 프로파일별 파일로 자동으로 읽혀 기동이 실패한다.
+spring:
+  profiles:
+    active: test
+  batch:
+    job:
+      enabled: false
+  task:
+    execution:
+      mode: force
+  flyway:
+    enabled: false # 테스트는 H2 + ddl-auto=create-drop (엔티티에서 스키마 생성)
+    postgresql:
+      transactional-lock: false
+  datasource:
+    driver-class-name: org.h2.Driver
+    url: jdbc:h2:mem:landy-test;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;NON_KEYWORDS=VALUE
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+
+# 관리자가 수행한 임차인 등록·삭제의 분석 이벤트를 보내지 않는다.
+posthog:
+  enabled: false
+
+# 관리자 인증과 대리 로그인 토큰. 사용자 API와 같은 키·형식을 쓴다.
+jwt:
+  key: asdfarqwfnvlqbviqhfilkasfljwalhbv
+  access: 600000
+  refresh: 30000000
+
+# 관리자 회원 삭제의 Apple 토큰 철회.
+oauth:
+  apple:
+    client-id: com.landy.test
+    team-id: TESTTEAM
+    key-id: TESTKEY
+    private-key-base64: MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgJI4XUZPWbCaRjtVkIsfSnxizxUhciTuwmE6S3NVIWM6hRANCAAT39u6wNYdT1kmhpZNXCWRTcTM36FKL3fSrLX7+pi5KBT2FjjncUdbsrzOUyQngSUF2SIJw0nKSCKn3mVyzSnI2
+    token-encryption-key: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+
+# 관리자 FCM 즉시 발송·topic 관리.
+fcm:
+  silent-wakeup:
+    topic: silent-wakeup
+    ttl-millis: 82800000
+    analytics-label: silent_wakeup
+
+# 계약서 검수 요청·장애 Slack 알림을 보내지 않는다.
+slack:
+  contract:
+    enabled: false
+
+contract-ocr:
+  analysis:
+    enabled: false
+  callback:
+    secret: test-contract-ocr-callback-secret-32bytes
+  lambda:
+    region: ap-northeast-2
+    analysis-function-name: landy-contract-analysis-test
+  s3:
+    bucket: landy-contract-ocr-test
+    region: ap-northeast-2
+    kms-key-id: alias/landy-contract-ocr-test

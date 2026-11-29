@@ -1,0 +1,11 @@
+# 통합 실행 JAR에서는 관리자·배치 JAR의 application.yml이 이 파일에 가려지므로, 각 모듈 설정은
+# 모듈이 소유한 별도 파일(landy-admin.yml·landy-batch.yml)로 가져온다. 모듈을 빼고 실행하면 import를 건너뛴다.
+# 뒤의 import가 앞의 같은 키를 덮는다.
+spring:
+  application:
+    name: landy
+  config:
+    import:
+      - classpath:landy-runtime.yml
+      - optional:classpath:landy-admin.yml
+      - optional:classpath:landy-batch.yml

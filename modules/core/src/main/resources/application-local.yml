@@ -1,0 +1,31 @@
+spring:
+  flyway:
+    enabled: false # local 프로파일 기본값. deploy/local Compose는 true로 덮어써 현재 SQL을 적용한다.
+
+  jpa:
+    hibernate:
+      ddl-auto: validate # 스키마는 Flyway가 관리, Hibernate는 엔티티↔스키마 검증만
+
+# 로컬에서 전용 키를 생략하면 Spring이 이 JVM에서만 유효한 무작위 분석 서명 키를 생성한다.
+message-translation:
+  signing-secret: ${MESSAGE_TRANSLATION_SIGNING_SECRET:${random.uuid}${random.uuid}}
+
+slack:
+  contract:
+    # local은 기본적으로 Slack 알림을 보내지 않으며, 필요할 때 환경변수로 활성화한다.
+    # 활성화할 경우, SLACK_CONTRACT_WEBHOOK_URL 환경변수에 Slack Webhook URL을 설정해야 한다.
+    enabled: ${SLACK_CONTRACT_ENABLED:false}
+
+sentry:
+  enabled: false
+
+# 요청 검증 실패 로그에 거부된 값까지 남긴다(prod는 기본값 false로 꺼둔다 — PII).
+landy:
+  logging:
+    include-rejected-values: true
+
+# 강등한 진단 로그(FCM 구독 결과·OCR claim 판정·Slack 생략 사유 등)를 여기서는 그대로 본다.
+# prod에서는 같은 로그가 노이즈라 INFO로 막힌다.
+logging:
+  level:
+    com.landy: DEBUG
