@@ -1,0 +1,230 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="1380" viewBox="0 0 1400 1380" role="img" aria-label="Landy 백엔드 아키텍처. 앱 요청은 Cloudflare, ALB, 호스트 Nginx를 거쳐 통합 JAR 하나로 들어가고, JAR 안에서 사용자 API·관리자 API·배치가 함께 실행된다. 관리자 모듈은 core를 호출하지 않고 DB로만 공유하며, 앱은 S3에 파일을 직접 올린다. 앱 로그는 CloudWatch에서 Firehose로 S3에 쌓여 Athena로 분석한다." font-family="Pretendard, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif">
+  <title>Landy 백엔드 아키텍처</title>
+  <desc>요청 경로, 통합 JAR 안의 모듈 의존 방향, 데이터 저장소, 외부 API, 배포, 관측, CloudWatch 로그를 Firehose로 S3에 쌓아 Athena로 분석하는 경로</desc>
+  <defs>
+    <marker id="ah-edge" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#6B7686"/>
+    </marker>
+    <marker id="ah-accent" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2F6BE6"/>
+    </marker>
+    <marker id="ah-data" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#0E8A6C"/>
+    </marker>
+    <marker id="ah-ops" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#B5650D"/>
+    </marker>
+  </defs>
+
+  <!--
+    Grid: left lane x50-290 | EB x330-1070 (module columns c1 370-560, c2 590-780, c3 840-1030) | right lane x1110-1350.
+    The same three columns are reused by the edge row on top and the log row at the bottom.
+  -->
+  <rect x="0" y="0" width="1400" height="1380" rx="18" fill="#F7F8FA"/>
+
+  <!-- title -->
+  <text x="50" y="58" font-size="30" font-weight="700" fill="#17202B">Landy 백엔드 아키텍처</text>
+  <text x="50" y="90" font-size="17" fill="#5D6877">한 JVM(landy-apis 통합 JAR)에서 사용자 API·관리자 API·배치를 함께 실행</text>
+
+  <!-- Elastic Beanstalk host and JAR frame (drawn first so arrows stay on top) -->
+  <rect x="330" y="300" width="740" height="700" rx="16" fill="#FBFCFE" stroke="#BCC5D1" stroke-width="1.5" stroke-dasharray="8 6"/>
+  <text x="350" y="334" font-size="16.5" font-weight="600" fill="#5D6877">AWS Elastic Beanstalk</text>
+  <text x="350" y="356" font-size="14" fill="#5D6877">Docker on Amazon Linux 2023</text>
+  <rect x="350" y="465" width="700" height="515" rx="14" fill="#F3F7FF" stroke="#9DB9F2" stroke-width="1.8"/>
+  <text x="370" y="499" font-size="18" font-weight="600" fill="#2457C5">앱 컨테이너 :8080 · landy-apis 통합 JAR</text>
+
+  <!-- app uploads files straight to S3 -->
+  <path d="M170 130 V114 H1380 V730 H1354" fill="none" stroke="#0E8A6C" stroke-width="1.8" stroke-dasharray="7 5" marker-end="url(#ah-data)"/>
+  <text x="1360" y="105" font-size="14.5" fill="#0E8A6C" text-anchor="end">앱이 S3에 파일을 직접 올림 · presigned PUT, API 서버를 거치지 않음</text>
+
+  <!-- ============ left lane: clients ============ -->
+  <rect x="50" y="130" width="240" height="76" rx="12" fill="#FFFFFF" stroke="#A3ADBA" stroke-width="1.5"/>
+  <text x="170" y="163" font-size="20" font-weight="600" fill="#17202B" text-anchor="middle">모바일 앱</text>
+  <text x="170" y="188" font-size="15.5" fill="#5D6877" text-anchor="middle">임대인 앱</text>
+  <rect x="50" y="222" width="240" height="76" rx="12" fill="#FFFFFF" stroke="#A3ADBA" stroke-width="1.5"/>
+  <text x="170" y="255" font-size="20" font-weight="600" fill="#17202B" text-anchor="middle">관리자 웹</text>
+  <text x="170" y="280" font-size="15.5" fill="#5D6877" text-anchor="middle">Next.js</text>
+
+  <!-- edge row (c1, c2) -->
+  <rect x="370" y="176" width="190" height="76" rx="12" fill="#FFFFFF" stroke="#A3ADBA" stroke-width="1.5"/>
+  <text x="465" y="209" font-size="20" font-weight="600" fill="#17202B" text-anchor="middle">Cloudflare</text>
+  <text x="465" y="234" font-size="15.5" fill="#5D6877" text-anchor="middle">DNS</text>
+  <rect x="590" y="176" width="190" height="76" rx="12" fill="#FFFFFF" stroke="#A3ADBA" stroke-width="1.5"/>
+  <text x="685" y="209" font-size="20" font-weight="600" fill="#17202B" text-anchor="middle">ALB</text>
+  <text x="685" y="234" font-size="15.5" fill="#5D6877" text-anchor="middle">HTTPS 종료</text>
+  <g fill="none" stroke="#6B7686" stroke-width="1.8">
+    <path d="M290 168 H330 V205 H368" marker-end="url(#ah-edge)"/>
+    <path d="M290 260 H330 V223 H368" marker-end="url(#ah-edge)"/>
+    <path d="M560 214 H588" marker-end="url(#ah-edge)"/>
+    <path d="M685 252 V353" marker-end="url(#ah-edge)"/>
+  </g>
+
+  <!-- ============ left lane: deploy ============ -->
+  <text x="50" y="398" font-size="15" font-weight="600" fill="#5D6877" letter-spacing="0.8">배포</text>
+  <rect x="50" y="410" width="240" height="76" rx="12" fill="#FCF1E2" stroke="#B5650D" stroke-width="1.5"/>
+  <text x="170" y="443" font-size="20" font-weight="600" fill="#17202B" text-anchor="middle">GitHub Actions</text>
+  <text x="170" y="468" font-size="15.5" fill="#5D6877" text-anchor="middle">검증 · 이미지 빌드</text>
+  <rect x="50" y="530" width="240" height="76" rx="12" fill="#FCF1E2" stroke="#B5650D" stroke-width="1.5"/>
+  <text x="170" y="563" font-size="20" font-weight="600" fill="#17202B" text-anchor="middle">Amazon ECR</text>
+  <text x="170" y="588" font-size="15.5" fill="#5D6877" text-anchor="middle">digest로 EB 롤링 배포</text>
+  <g fill="none" stroke="#B5650D" stroke-width="1.8">
+    <path d="M170 486 V528" marker-end="url(#ah-ops)"/>
+    <path d="M290 568 H328" marker-end="url(#ah-ops)"/>
+  </g>
+
+  <!-- ============ EB host: Nginx and Alloy ============ -->
+  <rect x="590" y="355" width="190" height="76" rx="12" fill="#FFFFFF" stroke="#A3ADBA" stroke-width="1.5"/>
+  <text x="685" y="388" font-size="20" font-weight="600" fill="#17202B" text-anchor="middle">호스트 Nginx</text>
+  <text x="685" y="413" font-size="15.5" fill="#5D6877" text-anchor="middle">요청 제한 · fail2ban</text>
+  <rect x="840" y="355" width="190" height="76" rx="12" fill="#FCF1E2" stroke="#B5650D" stroke-width="1.5"/>
+  <text x="935" y="388" font-size="20" font-weight="600" fill="#17202B" text-anchor="middle">Grafana Alloy</text>
+  <text x="935" y="413" font-size="15.5" fill="#5D6877" text-anchor="middle">60초 지표 scrape</text>
+  <path d="M685 431 V463" fill="none" stroke="#6B7686" stroke-width="1.8" marker-end="url(#ah-edge)"/>
+  <path d="M840 393 H782" fill="none" stroke="#B5650D" stroke-width="1.8" marker-end="url(#ah-ops)"/>
+
+  <!-- ============ JAR modules ============ -->
+  <g>
+    <rect x="370" y="520" width="190" height="90" rx="11" fill="#EAF1FF" stroke="#2F6BE6" stroke-width="1.8"/>
+    <text x="465" y="552" font-size="20" font-weight="600" fill="#17202B" text-anchor="middle" font-family="'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace">landy-apis</text>
+    <text x="465" y="577" font-size="16.5" fill="#17202B" text-anchor="middle">사용자 API</text>
+    <text x="465" y="598" font-size="15" fill="#5D6877" text-anchor="middle" font-family="'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace">/v1/**</text>
+
+    <rect x="590" y="520" width="190" height="90" rx="11" fill="#EAF1FF" stroke="#2F6BE6" stroke-width="1.8"/>
+    <text x="685" y="552" font-size="20" font-weight="600" fill="#17202B" text-anchor="middle" font-family="'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace">landy-batch</text>
+    <text x="685" y="577" font-size="16.5" fill="#17202B" text-anchor="middle">Spring Batch</text>
+    <text x="685" y="598" font-size="15" fill="#5D6877" text-anchor="middle">DB 예약 시각 실행</text>
+
+    <rect x="840" y="520" width="190" height="90" rx="11" fill="#EAF1FF" stroke="#2F6BE6" stroke-width="1.8"/>
+    <text x="935" y="552" font-size="20" font-weight="600" fill="#17202B" text-anchor="middle" font-family="'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace">landy-admin</text>
+    <text x="935" y="577" font-size="16.5" fill="#17202B" text-anchor="middle">관리자 API</text>
+    <text x="935" y="598" font-size="15" fill="#5D6877" text-anchor="middle" font-family="'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace">/v1/admin/**</text>
+
+    <rect x="370" y="680" width="190" height="90" rx="11" fill="#FFFFFF" stroke="#9DB9F2" stroke-width="1.5"/>
+    <text x="465" y="712" font-size="20" font-weight="600" fill="#17202B" text-anchor="middle" font-family="'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace">web</text>
+    <text x="465" y="737" font-size="16.5" fill="#17202B" text-anchor="middle">인증 · 오류 응답</text>
+    <text x="465" y="758" font-size="15" fill="#5D6877" text-anchor="middle">요청 로그</text>
+
+    <rect x="590" y="680" width="190" height="90" rx="11" fill="#FFFFFF" stroke="#9DB9F2" stroke-width="1.5"/>
+    <text x="685" y="712" font-size="20" font-weight="600" fill="#17202B" text-anchor="middle" font-family="'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace">core</text>
+    <text x="685" y="737" font-size="16.5" fill="#17202B" text-anchor="middle">업무 · 도메인</text>
+    <text x="685" y="758" font-size="15" fill="#5D6877" text-anchor="middle">외부 연동 · Flyway</text>
+
+    <rect x="840" y="680" width="190" height="90" rx="11" fill="#FFFFFF" stroke="#9DB9F2" stroke-width="1.5"/>
+    <text x="935" y="712" font-size="20" font-weight="600" fill="#17202B" text-anchor="middle" font-family="'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace">contract-ocr</text>
+    <text x="935" y="737" font-size="16.5" fill="#17202B" text-anchor="middle">관리자 계약서</text>
+    <text x="935" y="758" font-size="15" fill="#5D6877" text-anchor="middle">데이터 · 파일 작업</text>
+
+    <rect x="370" y="840" width="410" height="66" rx="11" fill="#FFFFFF" stroke="#9DB9F2" stroke-width="1.5"/>
+    <text x="575" y="868" font-size="20" font-weight="600" fill="#17202B" text-anchor="middle" font-family="'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace">usecases</text>
+    <text x="575" y="893" font-size="15.5" fill="#5D6877" text-anchor="middle">공개 UseCase 인터페이스 · 오류 계약</text>
+  </g>
+
+  <g fill="none" stroke="#2F6BE6" stroke-width="1.8">
+    <path d="M465 610 V678" marker-end="url(#ah-accent)"/>
+    <path d="M465 770 V838" marker-end="url(#ah-accent)"/>
+    <path d="M560 575 H575 V838" marker-end="url(#ah-accent)"/>
+    <path d="M685 610 V678" marker-end="url(#ah-accent)"/>
+    <path d="M685 770 V838" marker-end="url(#ah-accent)"/>
+    <path d="M935 610 V678" marker-end="url(#ah-accent)"/>
+  </g>
+  <text x="695" y="811" font-size="14.5" fill="#2F6BE6">구현</text>
+
+  <path d="M780 725 H840" fill="none" stroke="#8A94A3" stroke-width="1.6" stroke-dasharray="5 4"/>
+  <text x="810" y="714" font-size="12.5" fill="#5D6877" text-anchor="middle">호출 없음</text>
+  <text x="810" y="745" font-size="12.5" fill="#5D6877" text-anchor="middle">DB만 공유</text>
+
+  <text x="370" y="940" font-size="15" fill="#5D6877">세 진입 모듈은 서로 호출하지 않고 DB로만 연결</text>
+  <text x="370" y="963" font-size="15" fill="#5D6877">admin·batch는 runtimeOnly로 함께 조립되어 한 JVM에서 실행</text>
+
+  <!-- ============ right lane: monitoring, data, external ============ -->
+  <rect x="1110" y="355" width="240" height="76" rx="12" fill="#FCF1E2" stroke="#B5650D" stroke-width="1.5"/>
+  <text x="1230" y="388" font-size="20" font-weight="600" fill="#17202B" text-anchor="middle">Grafana Cloud</text>
+  <text x="1230" y="413" font-size="15.5" fill="#5D6877" text-anchor="middle">지표 · GC 로그 저장</text>
+  <rect x="1110" y="447" width="240" height="76" rx="12" fill="#FCF1E2" stroke="#B5650D" stroke-width="1.5"/>
+  <text x="1230" y="480" font-size="20" font-weight="600" fill="#17202B" text-anchor="middle">Sentry</text>
+  <text x="1230" y="505" font-size="15.5" fill="#5D6877" text-anchor="middle">error 로그 수집</text>
+
+  <path d="M1110 561 A120 16 0 0 1 1350 561 V655 A120 16 0 0 1 1110 655 Z" fill="#E6F5EF" stroke="#0E8A6C" stroke-width="1.8"/>
+  <ellipse cx="1230" cy="561" rx="120" ry="16" fill="#D2EEE3" stroke="#0E8A6C" stroke-width="1.8"/>
+  <text x="1230" y="603" font-size="19" font-weight="600" fill="#17202B" text-anchor="middle">PostgreSQL + PostGIS</text>
+  <text x="1230" y="627" font-size="15.5" fill="#5D6877" text-anchor="middle">업무 데이터 · outbox</text>
+  <text x="1230" y="648" font-size="15.5" fill="#5D6877" text-anchor="middle">Batch 이력 · JPA · Flyway</text>
+
+  <rect x="1110" y="688" width="240" height="88" rx="12" fill="#E6F5EF" stroke="#0E8A6C" stroke-width="1.8"/>
+  <text x="1230" y="717" font-size="20" font-weight="600" fill="#17202B" text-anchor="middle">S3 + KMS</text>
+  <text x="1230" y="741" font-size="15.5" fill="#5D6877" text-anchor="middle">계약서 원본 · 집수리 사진</text>
+  <text x="1230" y="762" font-size="14" fill="#5D6877" text-anchor="middle">presigned URL 발급</text>
+
+  <rect x="1110" y="790" width="240" height="250" rx="12" fill="#FFFFFF" stroke="#A3ADBA" stroke-width="1.5"/>
+  <text x="1130" y="820" font-size="20" font-weight="600" fill="#17202B">외부 API</text>
+  <text x="1130" y="842" font-size="14.5" fill="#5D6877">트랜잭션 밖에서 호출</text>
+  <line x1="1126" y1="854" x2="1334" y2="854" stroke="#E3E7EC" stroke-width="1.2"/>
+  <g font-size="15.5" fill="#17202B">
+    <text x="1130" y="880">FCM 푸시</text>
+    <text x="1130" y="904">Solapi 문자 · 알림톡</text>
+    <text x="1130" y="928">Kakao·Google·Apple 로그인</text>
+    <text x="1130" y="952">Naver Maps 좌표</text>
+    <text x="1130" y="976">RevenueCat 구독</text>
+    <text x="1130" y="1000">OpenRouter 메시지 번역</text>
+    <text x="1130" y="1024">Slack 운영 알림</text>
+  </g>
+
+  <path d="M1030 393 H1108" fill="none" stroke="#B5650D" stroke-width="1.8" marker-end="url(#ah-ops)"/>
+  <path d="M1050 485 H1108" fill="none" stroke="#B5650D" stroke-width="1.8" marker-end="url(#ah-ops)"/>
+  <g fill="none" stroke="#6B7686" stroke-width="1.8">
+    <path d="M1050 608 H1108" marker-end="url(#ah-edge)"/>
+    <path d="M1050 730 H1108" marker-end="url(#ah-edge)"/>
+    <path d="M1050 905 H1108" marker-end="url(#ah-edge)"/>
+  </g>
+
+  <!-- ============ bottom row: log archive and analysis ============ -->
+  <text x="50" y="1136" font-size="15" font-weight="600" fill="#5D6877" letter-spacing="0.8">로그 보관 · 분석</text>
+  <text x="50" y="1160" font-size="14" fill="#5D6877">CloudWatch는 30일 뒤 삭제</text>
+
+  <rect x="370" y="1100" width="190" height="76" rx="12" fill="#FCF1E2" stroke="#B5650D" stroke-width="1.5"/>
+  <text x="465" y="1133" font-size="19" font-weight="600" fill="#17202B" text-anchor="middle">CloudWatch Logs</text>
+  <text x="465" y="1158" font-size="15" fill="#5D6877" text-anchor="middle">앱 · Nginx 로그</text>
+
+  <rect x="590" y="1100" width="190" height="76" rx="12" fill="#FCF1E2" stroke="#B5650D" stroke-width="1.5"/>
+  <text x="685" y="1133" font-size="19" font-weight="600" fill="#17202B" text-anchor="middle">Data Firehose</text>
+  <text x="685" y="1158" font-size="15" fill="#5D6877" text-anchor="middle">5MB · 900초 버퍼</text>
+
+  <rect x="840" y="1100" width="190" height="76" rx="12" fill="#FCF1E2" stroke="#B5650D" stroke-width="1.5"/>
+  <text x="935" y="1133" font-size="19" font-weight="600" fill="#17202B" text-anchor="middle">S3 로그 버킷</text>
+  <text x="935" y="1158" font-size="15" fill="#5D6877" text-anchor="middle">GZIP · 만료 규칙 없음</text>
+
+  <rect x="1110" y="1100" width="240" height="76" rx="12" fill="#FCF1E2" stroke="#B5650D" stroke-width="1.5"/>
+  <text x="1230" y="1130" font-size="19" font-weight="600" fill="#17202B" text-anchor="middle">Athena</text>
+  <text x="1230" y="1157" font-size="15" fill="#5D6877" text-anchor="middle">활성 사용자 · 재방문 분석</text>
+
+  <rect x="590" y="1220" width="190" height="76" rx="12" fill="#FCF1E2" stroke="#B5650D" stroke-width="1.5"/>
+  <text x="685" y="1253" font-size="19" font-weight="600" fill="#17202B" text-anchor="middle">Lambda</text>
+  <text x="685" y="1278" font-size="15" fill="#5D6877" text-anchor="middle">로그 변환 · Python 3.12</text>
+
+  <g fill="none" stroke="#B5650D" stroke-width="1.8">
+    <path d="M465 980 V1098" marker-end="url(#ah-ops)"/>
+    <path d="M560 1138 H588" marker-end="url(#ah-ops)"/>
+    <path d="M780 1138 H838" marker-end="url(#ah-ops)"/>
+    <path d="M1030 1138 H1108" marker-end="url(#ah-ops)"/>
+    <path d="M685 1178 V1218" marker-start="url(#ah-ops)" marker-end="url(#ah-ops)"/>
+  </g>
+  <text x="475" y="1046" font-size="14.5" fill="#B5650D">stdout</text>
+  <text x="575" y="1088" font-size="14" fill="#B5650D" text-anchor="middle">구독 필터</text>
+  <text x="809" y="1088" font-size="14" fill="#B5650D" text-anchor="middle">적재</text>
+  <text x="1070" y="1088" font-size="14" fill="#B5650D" text-anchor="middle">SQL 조회</text>
+  <text x="697" y="1204" font-size="14" fill="#B5650D">변환</text>
+
+  <!-- legend -->
+  <g font-size="15.5" fill="#5D6877">
+    <path d="M50 1340 H85" fill="none" stroke="#6B7686" stroke-width="1.8" marker-end="url(#ah-edge)"/>
+    <text x="95" y="1345">요청 · 호출</text>
+    <path d="M220 1340 H255" fill="none" stroke="#2F6BE6" stroke-width="1.8" marker-end="url(#ah-accent)"/>
+    <text x="265" y="1345">모듈 의존 (컴파일)</text>
+    <path d="M445 1340 H480" fill="none" stroke="#8A94A3" stroke-width="1.6" stroke-dasharray="5 4"/>
+    <text x="490" y="1345">호출 없이 DB로만 공유</text>
+    <path d="M690 1340 H725" fill="none" stroke="#0E8A6C" stroke-width="1.8" stroke-dasharray="7 5" marker-end="url(#ah-data)"/>
+    <text x="735" y="1345">앱 → S3 직접 업로드</text>
+    <path d="M925 1340 H960" fill="none" stroke="#B5650D" stroke-width="1.8" marker-end="url(#ah-ops)"/>
+    <text x="970" y="1345">배포 · 관측 · 로그</text>
+  </g>
+</svg>

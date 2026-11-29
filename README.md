@@ -10,6 +10,33 @@
 | 수납과 수익 | 앱이 은행 알림에서 찾은 입금을 검증해 납부로 기록하고, 수동 입금·정기 지출·임대 수익을 집계합니다. |
 | 운영 지원 | 납부일·연체·계약 만료 알림, 세입자 알림톡·문자, 계약서 업로드와 관리자 검수, 집수리 견적 비교를 처리합니다. |
 
+## 내 역할
+
+백엔드 2명, 모바일 1명 팀에서 백엔드 개발을 맡았습니다(2026년 6월~).
+
+**인증·회원**
+- 카카오·구글·Apple 소셜 로그인과 JWT 발급·재발급·로그아웃 구현. Apple은 identity token 검증, credential 암호화 저장, 탈퇴 시 토큰 철회까지 처리
+- 프로젝트 초기 설정, ERD 기반 엔티티, User 도메인, 앱 업데이트 정책 API 구현
+
+**알림·비동기**
+- 알림 outbox 설계. 업무 결과·알림함·발송 요청을 한 트랜잭션에 저장하고, 발송 선점·FCM 호출·결과 반영을 분리해 업무를 다시 실행하지 않고 미처리 발송을 복구. 완료 이력 99%인 2만 건에서 부분 인덱스로 Seq Scan·Sort 없이 조회
+- 알림함 조회·읽음 API, 은행 자동 납부 확인 푸시, 은행 알림 원문 수집 API, 단체 문자 템플릿·발송 이력 API 구현
+
+**임대·업무 기능**
+- 집수리 업체 지도 조회 구현. 클러스터 조회 SQL을 EXPLAIN ANALYZE로 분석하고 좌표 생성 컬럼과 집계 쿼리 재작성으로 운영 응답을 232ms에서 38ms로 개선. 개별 핀 조회는 PostGIS GiST 인덱스 사용
+- 주차 계약·납부·알림 추가. 기존 임대 API 계약을 테스트로 먼저 고정한 뒤 청구 계산을 공통 엔진으로 추출
+- 건물 도메인 초기 구현, 계약서 PDF 다운로드, 수익·청구 달력 조회, 관리자 가입자 통계 API
+- 관리자 API의 ADMIN 역할 인가, 전화번호·토큰 마스킹, soft delete, 납부 기록 읽기 전용 처리
+
+**배포·운영**
+- GitHub Actions 배포 파이프라인과 운영 Elastic Beanstalk 롤링 배포(`RollingWithAdditionalBatch`) 구성
+- 관측 환경 구축. Flyway·Sentry 도입, p95·p99·Tomcat 스레드 지표 추가, Grafana Alloy로 Grafana Cloud 연동. CloudWatch 로그를 Firehose로 S3에 보관하고 Athena로 세션·D1/D7/D30 재방문 분석
+- 운영 메모리 경고를 JFR 할당 기록으로 조사해 지표 응답 생성이 Old 영역을 채우는 원인을 찾고, HTTP 히스토그램을 명시 SLO 버킷으로 변경
+
+## 아키텍처
+
+![Landy 백엔드 아키텍처](docs/images/architecture.svg)
+
 ## 모듈 구성
 
 ```text
@@ -30,22 +57,6 @@ backend/
 - **업무 코드는 `presentation → application → implementation → infra` 계층을 따릅니다.**
 
 자세한 구조는 [ARCHITECTURE.md](docs/ARCHITECTURE.md)에 정리했습니다.
-
-## 기술 선택과 구조의 이유
-
-| 기술 | 이유 |
-|---|---|
-| Java 25 · Spring Boot 4.1 | 웹·JPA·배치 설정과 의존성 버전을 모듈마다 맞추는 부담을 자동 구성과 BOM으로 줄였습니다. |
-| Spring Web MVC | 요청 처리가 JPA 변경과 동기 외부 호출로 이어지므로, 순차 흐름으로 구현하고 추적하기 쉬운 MVC를 선택했습니다. |
-| PostgreSQL · PostGIS | 트랜잭션·잠금 제약을 DB에 맡기고, 집수리 업체 지도 조회에 공간 검색을 사용합니다. |
-| Spring Data JPA | 반복되는 조회·저장 코드를 줄였습니다. 집계와 대량 변경은 쿼리를 직접 작성합니다. |
-| Flyway | 환경마다 스키마 변경 순서가 어긋나거나 빠지지 않도록 SQL 마이그레이션 이력을 관리합니다. |
-| Spring Batch · TaskScheduler | 일일 알림·정리 작업의 단계별 성공·실패를 DB에 남깁니다. 예약 시각은 DB에 두어 재배포 없이 바꿀 수 있습니다. |
-| S3 presigned PUT | 파일은 API 서버를 거치지 않고 S3에 바로 올립니다. |
-| Docker · Elastic Beanstalk | CI에서 만든 이미지 하나를 그대로 배포해 빌드 환경과 실행 환경을 분리했습니다. |
-| Actuator · Micrometer · Sentry | 응답에 드러나지 않는 배치·비동기 실패와 지연을 지표와 오류 추적으로 파악합니다. |
-| JUnit · Testcontainers | 제약·잠금·마이그레이션은 실제 PostgreSQL 컨테이너에서 검증합니다. |
-| ArchUnit · Spotless | 모듈·계층 경계 위반과 코드 형식 차이를 빌드 단계에서 막습니다. |
 
 ## 문서
 
